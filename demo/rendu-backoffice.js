@@ -102,7 +102,7 @@
     }
   }
 
-  // -------------------------------------------------- articles
+  // -------------------------------------------------- articles (liste + détail d'un article)
   const grilleArticles = document.getElementById('grille-articles');
   if (grilleArticles && Array.isArray(state.articles)) {
     const articlesPublies = state.articles
@@ -112,10 +112,37 @@
     if (articlesPublies.length) {
       grilleArticles.innerHTML = '';
       articlesPublies.forEach((a) => {
-        grilleArticles.appendChild(el('article', { class: 'carte' },
+        grilleArticles.appendChild(el('a', { class: 'carte', href: 'index.html?article=' + encodeURIComponent(a.id) },
           el('img', { src: a.imageUrl || '', alt: a.titre }),
           el('div', { class: 'carte__corps' }, el('h3', {}, a.titre), el('p', {}, a.extrait || ''))));
       });
+    }
+  }
+
+  // Article complet quand ?article=<id> est présent (même principe que ?page= pour les Pages).
+  const idArticleDemande = new URLSearchParams(location.search).get('article');
+  if (idArticleDemande && Array.isArray(state.articles)) {
+    const article = state.articles.find((a) => a.id === idArticleDemande && !a.supprime && a.statut === 'publie');
+    if (article) {
+      const section = document.getElementById('article-detail-backoffice');
+      const titre = document.getElementById('article-detail-titre');
+      const meta = document.getElementById('article-detail-meta');
+      const image = document.getElementById('article-detail-image');
+      const contenu = document.getElementById('article-detail-contenu');
+      if (section && titre && contenu) {
+        titre.textContent = article.titre || '';
+        const categorie = Array.isArray(state.categoriesArticles) && state.categoriesArticles.find((c) => c.id === article.categorieId);
+        meta.textContent = [article.auteur, article.datePublication, categorie && categorie.nom].filter(Boolean).join(' · ');
+        image.src = article.imageUrl || '';
+        contenu.innerHTML = article.contenu || '';
+        section.style.display = 'block';
+      }
+      document.title = article.metaTitre || article.titre || document.title;
+      if (article.metaDescription || article.extrait) {
+        let m = document.querySelector('meta[name="description"]');
+        if (!m) { m = el('meta', { name: 'description' }); document.head.appendChild(m); }
+        m.setAttribute('content', article.metaDescription || article.extrait);
+      }
     }
   }
 

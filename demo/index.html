@@ -43,12 +43,17 @@
   .carte__prix-barre{color:var(--doux);text-decoration:line-through;font-weight:400;margin-right:6px}
   .carte__badge{display:inline-block;background:var(--accent);color:#fff;font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:999px;margin-bottom:6px}
   #a-propos-backoffice{display:none}
-  #a-propos-contenu{color:var(--doux)}
-  #a-propos-contenu h2{color:var(--encre);font-size:1.2rem;margin:1em 0 .4em}
-  #a-propos-contenu p{margin:0 0 1em}
-  #a-propos-contenu ul,#a-propos-contenu ol{padding-left:22px;margin:0 0 1em}
-  #a-propos-contenu blockquote{margin:0 0 1em;padding-left:16px;border-left:3px solid var(--trait)}
-  #a-propos-contenu a{color:var(--accent)}
+  #a-propos-contenu,#article-detail-contenu{color:var(--doux)}
+  #a-propos-contenu h2,#article-detail-contenu h2{color:var(--encre);font-size:1.2rem;margin:1em 0 .4em}
+  #a-propos-contenu p,#article-detail-contenu p{margin:0 0 1em}
+  #a-propos-contenu ul,#a-propos-contenu ol,#article-detail-contenu ul,#article-detail-contenu ol{padding-left:22px;margin:0 0 1em}
+  #a-propos-contenu blockquote,#article-detail-contenu blockquote{margin:0 0 1em;padding-left:16px;border-left:3px solid var(--trait)}
+  #a-propos-contenu a,#article-detail-contenu a{color:var(--accent)}
+  #article-detail-backoffice{display:none}
+  #article-detail-image[src=""]{display:none}
+  .lien-retour{color:var(--doux);text-decoration:none;font-size:.88rem}
+  .lien-retour:hover{color:var(--accent)}
+  #article-detail-meta{font-size:.84rem}
 </style>
 </head>
 <body>
@@ -103,6 +108,14 @@
       </div>
     </article>
   </div>
+</section>
+
+<section id="article-detail-backoffice">
+  <p><a href="index.html" class="lien-retour">← Retour</a></p>
+  <h2 class="section__titre" id="article-detail-titre"></h2>
+  <p class="section__soustitre" id="article-detail-meta"></p>
+  <img id="article-detail-image" alt="" style="width:100%;max-height:420px;object-fit:cover;border-radius:14px;margin-bottom:24px">
+  <div id="article-detail-contenu"></div>
 </section>
 
 <section id="articles">
