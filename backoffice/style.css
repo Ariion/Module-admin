@@ -307,6 +307,7 @@ table.table-liste tr:hover td{ background:#f6f7f7; }
 .grille-medias{ display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:16px; margin-top:16px; }
 .carte-media{ background:var(--carte-fond); border:1px solid var(--trait); border-radius:6px; overflow:hidden; }
 .carte-media img{ width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#f0f0f1; }
+.carte-media__fichier{ width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:#f0f0f1; font-size:1.3rem; font-weight:600; color:var(--texte-discret); }
 .carte-media__info{ padding:8px 10px 2px; }
 .carte-media__nom{ font-size:.82rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .carte-media__taille{ font-size:.76rem; color:var(--texte-discret); margin-top:2px; }

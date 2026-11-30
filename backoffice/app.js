@@ -990,7 +990,7 @@
   function rendreMedias(c) {
     c.appendChild(el('div', { class: 'entete-vue' }, el('h1', {}, 'Médias')));
 
-    const champFichier = el('input', { type: 'file', accept: 'image/*', multiple: true, style: { display: 'none' } });
+    const champFichier = el('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, style: { display: 'none' } });
     champFichier.addEventListener('change', () => {
       Array.from(champFichier.files).forEach((fichier) => {
         if (fichier.size > TAILLE_MAX_MEDIA) { toast('✗ « ' + fichier.name + ' » dépasse 1,5 Mo, ignoré'); return; }
@@ -1006,10 +1006,10 @@
     });
     const boutonAjouter = el('button', { class: 'bouton-principal', onclick: () => champFichier.click() }, '+ Ajouter des médias');
     c.appendChild(el('div', { class: 'barre-outils' }, boutonAjouter, champFichier));
-    c.appendChild(champAide('Images stockées directement dans ce navigateur (comme le reste des données du backoffice). 1,5 Mo max par fichier.'));
+    c.appendChild(champAide('Images et PDF stockés directement dans ce navigateur (comme le reste des données du backoffice). 1,5 Mo max par fichier. Un PDF se colle comme lien (ex. via « Insérer un lien » dans l’éditeur, ou un lien du menu/pied de page) pour créer un document téléchargeable.'));
 
     if (!state.medias.length) {
-      c.appendChild(el('div', { class: 'vide-liste' }, 'Aucun média pour le moment. Ajoutez votre première image.'));
+      c.appendChild(el('div', { class: 'vide-liste' }, 'Aucun média pour le moment. Ajoutez votre première image ou PDF.'));
       return;
     }
 
@@ -1026,7 +1026,7 @@
         rafraichirContenu();
       } }, 'Supprimer');
       grille.appendChild(el('div', { class: 'carte-media' },
-        el('img', { src: m.dataUrl, alt: m.nom }),
+        estImageMedia(m) ? el('img', { src: m.dataUrl, alt: m.nom }) : el('div', { class: 'carte-media__fichier' }, '📄 PDF'),
         el('div', { class: 'carte-media__info' },
           el('div', { class: 'carte-media__nom', title: m.nom }, m.nom),
           el('div', { class: 'carte-media__taille' }, formaterTaille(m.taille))),
@@ -1036,11 +1036,14 @@
   }
 
   // Sélecteur de média en modale : réutilisé partout où un champ image peut piocher dans la bibliothèque plutôt que coller une URL à la main.
+  function estImageMedia(m) { return m.dataUrl.startsWith('data:image'); }
+
   function ouvrirSelecteurMedia(onChoisir) {
-    if (!state.medias.length) { toast('Aucun média — ajoutez-en depuis « Médias »'); return; }
+    const imagesDisponibles = state.medias.filter(estImageMedia);
+    if (!imagesDisponibles.length) { toast('Aucune image — ajoutez-en depuis « Médias »'); return; }
     const fermer = () => fond.remove();
     const grille = el('div', { class: 'grille-medias' });
-    state.medias.slice().sort((a, b) => b.dateAjout - a.dateAjout).forEach((m) => {
+    imagesDisponibles.slice().sort((a, b) => b.dateAjout - a.dateAjout).forEach((m) => {
       grille.appendChild(el('div', { class: 'carte-media carte-media--selectionnable', onclick: () => { onChoisir(m.dataUrl); fermer(); } },
         el('img', { src: m.dataUrl, alt: m.nom }),
         el('div', { class: 'carte-media__info' }, el('div', { class: 'carte-media__nom', title: m.nom }, m.nom))));
