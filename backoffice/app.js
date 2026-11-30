@@ -343,6 +343,10 @@
           copyright: '© 2026 Le Fournil de Claire — fait à la main, tous les jours.',
           reseaux: [{ id: uid(), plateforme: 'Instagram', url: 'https://instagram.com' }, { id: uid(), plateforme: 'Facebook', url: 'https://facebook.com' }],
         },
+        temoignages: [
+          { id: uid(), nom: 'Marie D.', role: 'Cliente fidèle', texte: 'Le meilleur pain au levain du quartier, et l’accueil est toujours chaleureux.', note: 5 },
+          { id: uid(), nom: 'Julien R.', role: 'Client', texte: 'Les croissants sont incroyables, je ne vais plus ailleurs depuis des mois.', note: 5 },
+        ],
       },
       medias: [],
     };
@@ -1401,6 +1405,31 @@
     carteFooter.appendChild(champTexte('Texte de copyright', footer.copyright, (v) => { footer.copyright = v; maj(); }));
     carteFooter.appendChild(el('div', { class: 'champ' }, el('label', {}, 'Réseaux sociaux'), rendreListeReseaux(footer.reseaux, maj)));
     c.appendChild(carteFooter);
+
+    const temoignages = state.apparence.temoignages;
+    const carteTemoignages = el('div', { class: 'carte' }, el('h2', {}, 'Témoignages clients'));
+    carteTemoignages.appendChild(rendreListeTemoignages(temoignages, maj));
+    const ajouterTemoignage = el('button', { class: 'lien-ajouter' }, '+ Ajouter un témoignage');
+    ajouterTemoignage.addEventListener('click', () => { temoignages.push({ id: uid(), nom: '', role: '', texte: '', note: 5 }); maj(); rafraichirContenu(); });
+    carteTemoignages.appendChild(ajouterTemoignage);
+    c.appendChild(carteTemoignages);
+  }
+
+  function rendreListeTemoignages(liste, maj) {
+    return rendreListeReordonnable(liste, maj, (t) => {
+      const nomInput = el('input', { type: 'text', placeholder: 'Nom', value: t.nom, style: { flex: '1' } });
+      nomInput.addEventListener('input', () => { t.nom = nomInput.value; maj(); });
+      const roleInput = el('input', { type: 'text', placeholder: 'Rôle / entreprise', value: t.role, style: { flex: '1' } });
+      roleInput.addEventListener('input', () => { t.role = roleInput.value; maj(); });
+      const texteInput = el('textarea', { placeholder: 'Témoignage', style: { minHeight: '60px' } }, t.texte ?? '');
+      texteInput.addEventListener('input', () => { t.texte = texteInput.value; maj(); });
+      const noteInput = el('input', { type: 'number', min: '1', max: '5', value: t.note ?? 5, style: { width: '60px' } });
+      noteInput.addEventListener('input', () => { t.note = Math.max(1, Math.min(5, Number(noteInput.value) || 1)); maj(); });
+      return [el('div', { class: 'temoignage-champs' },
+        el('div', { style: { display: 'flex', gap: '10px', marginBottom: '6px' } }, nomInput, roleInput),
+        texteInput,
+        el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' } }, el('label', { style: { fontSize: '.8rem', color: 'var(--texte-discret)' } }, 'Note (1 à 5) :'), noteInput))];
+    });
   }
 
   // Glisser-déposer natif (HTML5 drag & drop) pour réordonner, comme WordPress/PrestaShop : la poignée ⠿ déclenche le

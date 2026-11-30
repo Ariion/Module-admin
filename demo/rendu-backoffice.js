@@ -146,6 +146,24 @@
     }
   }
 
+  // -------------------------------------------------- témoignages
+  const grilleTemoignages = document.getElementById('grille-temoignages');
+  if (grilleTemoignages && state.apparence && Array.isArray(state.apparence.temoignages)) {
+    const temoignages = state.apparence.temoignages.filter((t) => t.nom && t.texte);
+    if (temoignages.length) {
+      grilleTemoignages.innerHTML = '';
+      temoignages.forEach((t) => {
+        const note = Math.max(1, Math.min(5, Number(t.note) || 5));
+        grilleTemoignages.appendChild(el('div', { class: 'temoignage-carte' },
+          el('div', { class: 'temoignage-carte__etoiles' }, '★'.repeat(note) + '☆'.repeat(5 - note)),
+          el('p', { class: 'temoignage-carte__texte' }, '« ' + t.texte + ' »'),
+          el('div', { class: 'temoignage-carte__nom' }, t.nom),
+          t.role ? el('div', { class: 'temoignage-carte__role' }, t.role) : null));
+      });
+      document.getElementById('temoignages-backoffice').style.display = 'block';
+    }
+  }
+
   // -------------------------------------------------- pied de page
   if (state.apparence && state.apparence.footer) {
     const footer = state.apparence.footer;

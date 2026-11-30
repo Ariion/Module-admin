@@ -50,6 +50,12 @@
   #a-propos-contenu blockquote,#article-detail-contenu blockquote{margin:0 0 1em;padding-left:16px;border-left:3px solid var(--trait)}
   #a-propos-contenu a,#article-detail-contenu a{color:var(--accent)}
   #article-detail-backoffice{display:none}
+  #temoignages-backoffice{display:none}
+  .temoignage-carte{background:#fff;border:1px solid var(--trait);border-radius:14px;padding:22px 24px}
+  .temoignage-carte__etoiles{color:var(--accent);font-size:.9rem;margin-bottom:10px;letter-spacing:2px}
+  .temoignage-carte__texte{margin:0 0 14px;color:var(--encre);font-style:italic}
+  .temoignage-carte__nom{font-weight:700;font-size:.9rem}
+  .temoignage-carte__role{color:var(--doux);font-size:.84rem}
   #article-detail-image[src=""]{display:none}
   .lien-retour{color:var(--doux);text-decoration:none;font-size:.88rem}
   .lien-retour:hover{color:var(--accent)}
@@ -137,6 +143,11 @@
       </div>
     </article>
   </div>
+</section>
+
+<section id="temoignages-backoffice">
+  <h2 class="section__titre">Ce qu'on en dit</h2>
+  <div class="grille" id="grille-temoignages"></div>
 </section>
 
 <section id="contact">
