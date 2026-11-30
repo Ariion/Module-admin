@@ -365,6 +365,20 @@
           supprime: false, dateSuppression: null, dateModif: Date.now() - 50000,
         },
       ],
+      portfolio: [
+        {
+          id: uid(), titre: 'Relooking de la devanture', couverture: 'https://images.unsplash.com/photo-1517433670267-08bbd4be890f?w=800&q=80',
+          images: ['https://images.unsplash.com/photo-1517433670267-08bbd4be890f?w=1200&q=80'],
+          description: 'Rénovation complète de la façade et de la devanture en bois, pour une ambiance plus chaleureuse et authentique.',
+          lien: '', statut: 'publie', supprime: false, dateSuppression: null, dateModif: Date.now() - 400000,
+        },
+        {
+          id: uid(), titre: 'Nouvelle identité visuelle', couverture: 'https://images.unsplash.com/photo-1600456899121-68eda5705257?w=800&q=80',
+          images: ['https://images.unsplash.com/photo-1600456899121-68eda5705257?w=1200&q=80'],
+          description: 'Logo, emballages et supports de communication repensés pour mieux refléter le savoir-faire artisanal de la boulangerie.',
+          lien: '', statut: 'publie', supprime: false, dateSuppression: null, dateModif: Date.now() - 200000,
+        },
+      ],
       medias: [],
       messages: [
         { id: uid(), nom: 'Léa Morel', email: 'lea.morel@email.fr', message: "Bonjour, proposez-vous des pains sans gluten ? Merci d'avance pour votre réponse.", lu: false, dateEnvoi: Date.now() - 7200000 },
@@ -434,6 +448,8 @@
       'articles-edition': rendreEditionArticle,
       evenements: rendreListeEvenements,
       'evenements-edition': rendreEditionEvenement,
+      portfolio: rendreListePortfolio,
+      'portfolio-edition': rendreEditionProjet,
       medias: rendreMedias,
       produits: rendreListeProduits,
       'produits-edition': rendreEditionProduit,
@@ -567,7 +583,7 @@
   }
 
   // -------------------------------------------------- corbeille (soft-delete) : Pages/Articles/Produits, comme WordPress
-  let vueCorbeille = { pages: false, articles: false, produits: false, evenements: false };
+  let vueCorbeille = { pages: false, articles: false, produits: false, evenements: false, portfolio: false };
   function rendreFiltreCorbeille(c, cle, nbActifs, nbCorbeille) {
     c.appendChild(el('div', { class: 'filtre-corbeille' },
       el('button', { class: vueCorbeille[cle] ? '' : 'actif', onclick: () => { vueCorbeille[cle] = false; rafraichirContenu(); } }, 'Tous (' + nbActifs + ')'),
@@ -576,8 +592,8 @@
 
   // -------------------------------------------------- PAGES
 
-  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '', messages: '' };
-  let selectionStock = { pages: new Set(), articles: new Set(), produits: new Set(), evenements: new Set() };
+  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '', messages: '', portfolio: '' };
+  let selectionStock = { pages: new Set(), articles: new Set(), produits: new Set(), evenements: new Set(), portfolio: new Set() };
 
   function rendreListePages(c) {
     c.appendChild(el('div', { class: 'entete-vue' },
@@ -998,6 +1014,108 @@
     c.appendChild(mise);
   }
 
+  // -------------------------------------------------- PORTFOLIO (réalisations, projets — galerie avec lightbox sur le site public)
+
+  function rendreListePortfolio(c) {
+    c.appendChild(el('div', { class: 'entete-vue' },
+      el('h1', {}, 'Portfolio'),
+      el('button', { class: 'bouton-principal', onclick: () => creerProjet() }, '+ Ajouter un projet')));
+
+    const enCorbeille = vueCorbeille.portfolio;
+    rendreFiltreCorbeille(c, 'portfolio', state.portfolio.filter((p) => !p.supprime).length, state.portfolio.filter((p) => p.supprime).length);
+    rendreBarreOutils(c, { recherche: rechercheStock.portfolio, onRecherche: (v) => { rechercheStock.portfolio = v; rafraichirContenu(); } });
+
+    const q = rechercheStock.portfolio.toLowerCase();
+    const items = state.portfolio.filter((p) => !!p.supprime === enCorbeille && (!q || p.titre.toLowerCase().includes(q)));
+
+    rendreBarreSelection(c, selectionStock.portfolio, enCorbeille ? {
+      pluriel: 'projets sélectionnés',
+      actions: [
+        { label: '↩ Restaurer', onClick: (ids) => { state.portfolio.forEach((p) => { if (ids.includes(p.id)) { p.supprime = false; p.dateSuppression = null; } }); } },
+        { label: '🗑 Supprimer définitivement', classe: 'bouton-danger-plein', confirmation: 'Supprimer définitivement cette sélection ? Cette action est irréversible.', onClick: (ids) => { state.portfolio = state.portfolio.filter((p) => !ids.includes(p.id)); } },
+      ],
+    } : {
+      pluriel: 'projets sélectionnés',
+      actions: [{ label: '🗑 Mettre à la corbeille', classe: 'bouton-danger-plein', onClick: (ids) => { state.portfolio.forEach((p) => { if (ids.includes(p.id)) { p.supprime = true; p.dateSuppression = Date.now(); } }); } }],
+    });
+
+    const tableCarte = el('div', { class: 'table-carte' });
+    if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, enCorbeille ? 'La corbeille est vide.' : 'Aucun projet pour le moment.')); c.appendChild(tableCarte); return; }
+    const table = el('table', { class: 'table-liste' },
+      el('thead', {}, el('tr', {}, caseSelectionEntete(selectionStock.portfolio, items.map((p) => p.id)), el('th', {}, ''), el('th', {}, 'Titre'), el('th', {}, 'Images'), el('th', {}, 'Statut'), el('th', {}, 'Actions'))));
+    const corps = el('tbody', {});
+    items.forEach((p) => {
+      corps.appendChild(el('tr', {},
+        caseSelectionLigne(selectionStock.portfolio, p.id),
+        el('td', {}, p.couverture ? el('img', { class: 'vignette-produit', src: p.couverture, alt: '' }) : el('div', { class: 'vignette-produit' })),
+        el('td', {}, enCorbeille ? p.titre : el('a', { class: 'titre-lien', href: '#', onclick: (e) => { e.preventDefault(); allerA('portfolio-edition', { id: p.id }); } }, p.titre)),
+        el('td', {}, String(p.images.length)),
+        el('td', {}, el('span', { class: 'badge ' + p.statut }, p.statut === 'publie' ? 'Publié' : 'Brouillon')),
+        el('td', {}, enCorbeille ? el('div', { class: 'actions-ligne' },
+          el('button', { onclick: () => restaurerProjet(p.id) }, 'Restaurer'),
+          el('button', { class: 'suppr', onclick: () => supprimerProjetDefinitivement(p.id) }, 'Supprimer définitivement')
+        ) : el('div', { class: 'actions-ligne' },
+          el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('portfolio-edition', { id: p.id }); } }, 'Modifier'),
+          el('button', { class: 'suppr', onclick: () => supprimerProjet(p.id) }, 'Supprimer')))));
+    });
+    table.appendChild(corps);
+    tableCarte.appendChild(table);
+    c.appendChild(tableCarte);
+  }
+
+  function creerProjet() {
+    const projet = { id: uid(), titre: 'Nouveau projet', couverture: '', images: [], description: '', lien: '', statut: 'brouillon', supprime: false, dateSuppression: null, dateModif: Date.now() };
+    state.portfolio.push(projet);
+    marquerModifie();
+    allerA('portfolio-edition', { id: projet.id });
+  }
+  function supprimerProjet(id) {
+    if (!window.confirm('Mettre ce projet à la corbeille ?')) return;
+    const projet = state.portfolio.find((p) => p.id === id);
+    if (projet) { projet.supprime = true; projet.dateSuppression = Date.now(); }
+    marquerModifie();
+    rafraichirContenu();
+  }
+  function restaurerProjet(id) {
+    const projet = state.portfolio.find((p) => p.id === id);
+    if (projet) { projet.supprime = false; projet.dateSuppression = null; }
+    marquerModifie();
+    rafraichirContenu();
+  }
+  function supprimerProjetDefinitivement(id) {
+    if (!window.confirm('Supprimer définitivement ce projet ? Cette action est irréversible.')) return;
+    state.portfolio = state.portfolio.filter((p) => p.id !== id);
+    marquerModifie();
+    rafraichirContenu();
+  }
+
+  function rendreEditionProjet(c) {
+    const projet = state.portfolio.find((p) => p.id === state.edition.id);
+    if (!projet) { allerA('portfolio'); return; }
+    const maj = () => { projet.dateModif = Date.now(); marquerModifie(); };
+
+    c.appendChild(el('div', { class: 'fil-ariane' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('portfolio'); } }, 'Portfolio'), ' / ' + projet.titre));
+    c.appendChild(el('div', { class: 'entete-vue' },
+      el('h1', {}, projet.titre || 'Sans titre'),
+      el('button', { class: 'bouton-principal', onclick: () => { flusherSauvegarde(); toast('✓ Projet enregistré'); } }, 'Enregistrer')));
+
+    const mise = el('div', { class: 'mise-en-page-edition' });
+    const panneau = el('div', { class: 'panneau-form' },
+      champTexte('Titre', projet.titre, (v) => { projet.titre = v; maj(); }),
+      champImageAvecBibliotheque('Image de couverture', projet.couverture, (v) => { projet.couverture = v; maj(); }),
+      el('div', { class: 'champ' }, el('label', {}, 'Galerie du projet'), rendreBlocImages(projet.images, maj)),
+      champTextarea('Description', projet.description, (v) => { projet.description = v; maj(); }, true),
+      champTexte('Lien externe (optionnel)', projet.lien, (v) => { projet.lien = v; maj(); }));
+    mise.appendChild(el('div', {}, el('div', { class: 'onglets-form' }, el('button', { class: 'actif' }, 'Détail')), panneau));
+
+    const lateral = el('div', {},
+      el('div', { class: 'widget-lateral' },
+        el('h3', {}, 'Publication'),
+        champSelect('Statut', [{ valeur: 'brouillon', label: 'Brouillon' }, { valeur: 'publie', label: 'Publié' }], projet.statut, (v) => { projet.statut = v; maj(); rafraichirContenu(); })));
+    mise.appendChild(lateral);
+    c.appendChild(mise);
+  }
+
   // -------------------------------------------------- MÉDIAS
 
   const TAILLE_MAX_MEDIA = 1.5 * 1024 * 1024; // 1,5 Mo par fichier : tout est stocké en base64 dans le même localStorage que le reste des données.
@@ -1188,7 +1306,7 @@
         champNombre('Stock', produit.stock, (v) => { produit.stock = v; maj(); })));
       panneau.appendChild(champTextarea('Description courte', produit.descriptionCourte, (v) => { produit.descriptionCourte = v; maj(); }));
       panneau.appendChild(champRiche('Description longue', produit.descriptionLongue, (v) => { produit.descriptionLongue = v; maj(); }));
-      panneau.appendChild(el('div', { class: 'champ' }, el('label', {}, 'Images'), rendreBlocImagesProduit(produit, maj)));
+      panneau.appendChild(el('div', { class: 'champ' }, el('label', {}, 'Images'), rendreBlocImages(produit.images, maj)));
       panneau.appendChild(champToggle('Marquer comme nouveauté', produit.nouveaute, (v) => { produit.nouveaute = v; maj(); rafraichirContenu(); }));
     } else if (ongletProduitActif === 'declinaisons') {
       const avecDeclinaisons = produit.avecDeclinaisons ?? produit.declinaisons.length > 0;
@@ -1241,21 +1359,22 @@
     c.appendChild(mise);
   }
 
-  function rendreBlocImagesProduit(produit, maj) {
+  // Bloc "galerie d'images" générique : réutilisé par les Produits et le Portfolio (ajout par URL ou depuis la bibliothèque de médias).
+  function rendreBlocImages(liste, maj) {
     const conteneur = el('div', {});
     const grille = el('div', { class: 'bloc-images-produit' });
-    produit.images.forEach((src, i) => {
+    liste.forEach((src, i) => {
       grille.appendChild(el('div', { class: 'image-item' },
         el('img', { src, alt: '' }),
-        el('button', { onclick: () => { produit.images.splice(i, 1); maj(); rafraichirContenu(); } }, '✕')));
+        el('button', { onclick: () => { liste.splice(i, 1); maj(); rafraichirContenu(); } }, '✕')));
     });
     conteneur.appendChild(grille);
     const champUrl = el('input', { type: 'url', placeholder: "Adresse de l'image (URL)" });
-    const ajouter = () => { if (champUrl.value.trim()) { produit.images.push(champUrl.value.trim()); maj(); rafraichirContenu(); } };
+    const ajouter = () => { if (champUrl.value.trim()) { liste.push(champUrl.value.trim()); maj(); rafraichirContenu(); } };
     const bouton = el('button', { class: 'bouton-secondaire' }, 'Ajouter');
     bouton.addEventListener('click', ajouter);
     champUrl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } });
-    const boutonBibliotheque = el('button', { class: 'bouton-secondaire', onclick: () => ouvrirSelecteurMedia((dataUrl) => { produit.images.push(dataUrl); maj(); rafraichirContenu(); }) }, '📁 Bibliothèque');
+    const boutonBibliotheque = el('button', { class: 'bouton-secondaire', onclick: () => ouvrirSelecteurMedia((dataUrl) => { liste.push(dataUrl); maj(); rafraichirContenu(); }) }, '📁 Bibliothèque');
     conteneur.appendChild(el('div', { class: 'ajout-categorie' }, champUrl, bouton, boutonBibliotheque));
     return conteneur;
   }
@@ -1792,6 +1911,7 @@
       if (b.dataset.creer === 'page') creerPage();
       else if (b.dataset.creer === 'article') creerArticle();
       else if (b.dataset.creer === 'evenement') creerEvenement();
+      else if (b.dataset.creer === 'projet') creerProjet();
       else if (b.dataset.creer === 'produit') creerProduit();
     });
   });

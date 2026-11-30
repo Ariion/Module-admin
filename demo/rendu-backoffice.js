@@ -227,6 +227,78 @@
     }
   }
 
+  // -------------------------------------------------- portfolio / réalisations
+  const grillePortfolio = document.getElementById('grille-portfolio');
+  if (grillePortfolio && Array.isArray(state.portfolio)) {
+    const projets = state.portfolio.filter((p) => !p.supprime && p.statut === 'publie' && p.couverture);
+    if (projets.length) {
+      grillePortfolio.innerHTML = '';
+      projets.forEach((p, index) => {
+        const vignette = el('button', { class: 'projet-vignette', type: 'button' },
+          el('img', { src: p.couverture, alt: p.titre || '' }),
+          el('span', { class: 'projet-vignette__legende' }, p.titre || ''));
+        vignette.addEventListener('click', () => ouvrirLightbox(projets, index));
+        grillePortfolio.appendChild(vignette);
+      });
+      document.getElementById('portfolio-backoffice').style.display = 'block';
+    }
+  }
+
+  // -------------------------------------------------- lightbox portfolio
+  const lightbox = document.getElementById('lightbox');
+  if (lightbox) {
+    let projetsLightbox = [];
+    let indexLightbox = 0;
+    const imageLightbox = document.getElementById('lightbox-image');
+    const titreLightbox = document.getElementById('lightbox-titre');
+    const descriptionLightbox = document.getElementById('lightbox-description');
+    const lienLightbox = document.getElementById('lightbox-lien');
+
+    window.ouvrirLightbox = function (projets, index) {
+      projetsLightbox = projets;
+      indexLightbox = index;
+      afficherProjetLightbox();
+      lightbox.classList.add('ouverte');
+    };
+
+    function afficherProjetLightbox() {
+      const p = projetsLightbox[indexLightbox];
+      if (!p) return;
+      const images = Array.isArray(p.images) && p.images.length ? p.images : [p.couverture];
+      imageLightbox.src = images[0];
+      imageLightbox.alt = p.titre || '';
+      titreLightbox.textContent = p.titre || '';
+      descriptionLightbox.textContent = p.description || '';
+      if (p.lien) {
+        lienLightbox.href = p.lien;
+        lienLightbox.hidden = false;
+      } else {
+        lienLightbox.hidden = true;
+      }
+    }
+
+    function fermerLightbox() {
+      lightbox.classList.remove('ouverte');
+    }
+
+    document.getElementById('lightbox-fermer').addEventListener('click', fermerLightbox);
+    document.getElementById('lightbox-precedent').addEventListener('click', () => {
+      indexLightbox = (indexLightbox - 1 + projetsLightbox.length) % projetsLightbox.length;
+      afficherProjetLightbox();
+    });
+    document.getElementById('lightbox-suivant').addEventListener('click', () => {
+      indexLightbox = (indexLightbox + 1) % projetsLightbox.length;
+      afficherProjetLightbox();
+    });
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) fermerLightbox(); });
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('ouverte')) return;
+      if (e.key === 'Escape') fermerLightbox();
+      else if (e.key === 'ArrowLeft') document.getElementById('lightbox-precedent').click();
+      else if (e.key === 'ArrowRight') document.getElementById('lightbox-suivant').click();
+    });
+  }
+
   // -------------------------------------------------- pied de page
   if (state.apparence && state.apparence.footer) {
     const footer = state.apparence.footer;
