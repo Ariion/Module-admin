@@ -141,6 +141,21 @@
     panneau.appendChild(el('div', { class: 'champ' }, el('label', {}, 'Méta-description'), champMetaDesc, compteurDesc));
     panneau.appendChild(champAide('Affichés dans les résultats des moteurs de recherche.'));
   }
+  // Traduction basique (une langue secondaire au choix, façon aardesign.fr en FR/EN) : un champ vide
+  // dans la traduction retombe automatiquement sur le contenu en langue principale côté site public.
+  const LANGUES_DISPONIBLES = { en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien' };
+  function rendreOngletTraduction(panneau, item, champs, maj) {
+    const code = state.reglages.langueSecondaire;
+    if (!code) { panneau.appendChild(champAide('Aucune langue secondaire activée. Rendez-vous dans Réglages → Langues pour en choisir une.')); return; }
+    if (!item.traductions) item.traductions = {};
+    if (!item.traductions[code]) item.traductions[code] = {};
+    const trad = item.traductions[code];
+    const libelleLangue = LANGUES_DISPONIBLES[code] || code;
+    panneau.appendChild(champAide('Champs laissés vides : le site affiche automatiquement le contenu en langue principale à la place.'));
+    if (champs.includes('titre')) panneau.appendChild(champTexte('Titre (' + libelleLangue + ')', trad.titre, (v) => { trad.titre = v; maj(); }));
+    if (champs.includes('extrait')) panneau.appendChild(champTexte('Résumé / extrait (' + libelleLangue + ')', trad.extrait, (v) => { trad.extrait = v; maj(); }));
+    if (champs.includes('contenu')) panneau.appendChild(champRiche('Contenu (' + libelleLangue + ')', trad.contenu, (v) => { trad.contenu = v; maj(); }));
+  }
   function selectBrut(options, valeur, onChange) {
     const select = el('select', {});
     options.forEach((o) => {
@@ -211,6 +226,7 @@
       reglages: {
         nomSite: 'Le Fournil de Claire',
         description: 'Boulangerie artisanale, pain au levain et viennoiseries maison.',
+        langueSecondaire: null,
       },
       pages: [
         {
@@ -218,12 +234,14 @@
           contenu: 'Bienvenue sur notre site. Cette page est gérée depuis le back-office.',
           metaTitre: 'Le Fournil de Claire — Boulangerie artisanale', metaDescription: 'Pain au levain, viennoiseries et pâtisseries faites main, tous les jours.',
           ctaTexte: '', ctaLien: '', categorieId: idCatPagePrincipales, supprime: false, dateSuppression: null, dateModif: Date.now() - 86400000,
+          traductions: { en: { titre: 'Home', contenu: 'Welcome to our site. This page is managed from the back-office.' } },
         },
         {
           id: idPageVente, titre: 'Offre de lancement', slug: '/offre-lancement', type: 'vente', statut: 'publie',
           contenu: 'Profitez de -20% sur votre première commande en ligne.',
           metaTitre: 'Offre de lancement — Le Fournil de Claire', metaDescription: "Profitez d'une remise de bienvenue sur votre première commande.",
           ctaTexte: 'J’en profite', ctaLien: '/boutique', categorieId: idCatPagePrincipales, supprime: false, dateSuppression: null, dateModif: Date.now() - 3600000,
+          traductions: {},
         },
       ],
       categoriesPages: [
@@ -241,6 +259,7 @@
           extrait: 'Trois nouvelles recettes arrivent en boutique ce week-end.',
           imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&q=80',
           statut: 'publie', datePublication: '2026-11-20', supprime: false, dateSuppression: null, dateModif: Date.now() - 172800000,
+          traductions: { en: { titre: 'New batch of special breads', extrait: 'Three new recipes arrive in store this weekend.', contenu: 'Starting this Saturday, discover our new seeded and naturally leavened breads.' } },
         },
         {
           id: uid(), titre: 'Comment bien conserver son pain', categorieId: idCatArticleConseils, auteur: 'Claire',
@@ -248,6 +267,7 @@
           extrait: 'Nos conseils pour profiter de votre pain plusieurs jours.',
           imageUrl: 'https://images.unsplash.com/photo-1549931319-a545319b2e58?w=600&q=80',
           statut: 'brouillon', datePublication: '', supprime: false, dateSuppression: null, dateModif: Date.now() - 7200000,
+          traductions: {},
         },
       ],
       categoriesProduits: [
@@ -656,7 +676,7 @@
   let filtreCategoriePage = '';
 
   function creerPage() {
-    const page = { id: uid(), titre: 'Nouvelle page', slug: '/nouvelle-page', type: 'standard', statut: 'brouillon', contenu: '', metaTitre: '', metaDescription: '', ctaTexte: '', ctaLien: '', categorieId: state.categoriesPages[0] ? state.categoriesPages[0].id : null, supprime: false, dateSuppression: null, dateModif: Date.now() };
+    const page = { id: uid(), titre: 'Nouvelle page', slug: '/nouvelle-page', type: 'standard', statut: 'brouillon', contenu: '', metaTitre: '', metaDescription: '', ctaTexte: '', ctaLien: '', categorieId: state.categoriesPages[0] ? state.categoriesPages[0].id : null, supprime: false, dateSuppression: null, dateModif: Date.now(), traductions: {} };
     state.pages.push(page);
     marquerModifie();
     allerA('pages-edition', { id: page.id });
@@ -712,7 +732,8 @@
 
     const mise = el('div', { class: 'mise-en-page-edition' });
     const onglets = ['contenu', 'seo'];
-    const libellesOnglets = { contenu: 'Contenu', seo: 'Référencement (SEO)' };
+    if (state.reglages.langueSecondaire) onglets.push('traduction');
+    const libellesOnglets = { contenu: 'Contenu', seo: 'Référencement (SEO)', traduction: 'Traduction' };
     const ongletsDiv = el('div', { class: 'onglets-form' });
     onglets.forEach((o) => ongletsDiv.appendChild(el('button', { class: ongletEditionActif === o ? 'actif' : '', onclick: () => { ongletEditionActif = o; rafraichirContenu(); } }, libellesOnglets[o])));
 
@@ -726,11 +747,13 @@
           champTexte("Texte du bouton d'appel à l'action", page.ctaTexte, (v) => { page.ctaTexte = v; maj(); }),
           champTexte("Lien de l'appel à l'action", page.ctaLien, (v) => { page.ctaLien = v; maj(); })));
       }
-    } else {
+    } else if (ongletEditionActif === 'seo') {
       rendreOngletSEO(panneau, {
         titre: page.titre, url: page.slug, metaTitre: page.metaTitre, metaDescription: page.metaDescription,
         onMetaTitre: (v) => { page.metaTitre = v; maj(); }, onMetaDescription: (v) => { page.metaDescription = v; maj(); },
       });
+    } else {
+      rendreOngletTraduction(panneau, page, ['titre', 'contenu'], maj);
     }
     mise.appendChild(el('div', {}, ongletsDiv, panneau));
 
@@ -814,7 +837,7 @@
   let filtreCategorieArticle = '';
 
   function creerArticle() {
-    const article = { id: uid(), titre: 'Nouvel article', categorieId: state.categoriesArticles[0] ? state.categoriesArticles[0].id : null, auteur: '', contenu: '', extrait: '', imageUrl: '', statut: 'brouillon', datePublication: '', metaTitre: '', metaDescription: '', supprime: false, dateSuppression: null, dateModif: Date.now() };
+    const article = { id: uid(), titre: 'Nouvel article', categorieId: state.categoriesArticles[0] ? state.categoriesArticles[0].id : null, auteur: '', contenu: '', extrait: '', imageUrl: '', statut: 'brouillon', datePublication: '', metaTitre: '', metaDescription: '', supprime: false, dateSuppression: null, dateModif: Date.now(), traductions: {} };
     state.articles.push(article);
     marquerModifie();
     allerA('articles-edition', { id: article.id });
@@ -853,7 +876,8 @@
 
     const mise = el('div', { class: 'mise-en-page-edition' });
     const onglets = ['contenu', 'seo'];
-    const libellesOnglets = { contenu: 'Contenu', seo: 'Référencement (SEO)' };
+    if (state.reglages.langueSecondaire) onglets.push('traduction');
+    const libellesOnglets = { contenu: 'Contenu', seo: 'Référencement (SEO)', traduction: 'Traduction' };
     const ongletsDiv = el('div', { class: 'onglets-form' });
     onglets.forEach((o) => ongletsDiv.appendChild(el('button', { class: ongletArticleActif === o ? 'actif' : '', onclick: () => { ongletArticleActif = o; rafraichirContenu(); } }, libellesOnglets[o])));
 
@@ -863,11 +887,13 @@
       panneau.appendChild(champTexte('Résumé / extrait', article.extrait, (v) => { article.extrait = v; maj(); }));
       panneau.appendChild(champRiche('Contenu', article.contenu, (v) => { article.contenu = v; maj(); }));
       panneau.appendChild(champImageAvecBibliotheque("Adresse de l'image à la une", article.imageUrl, (v) => { article.imageUrl = v; maj(); }));
-    } else {
+    } else if (ongletArticleActif === 'seo') {
       rendreOngletSEO(panneau, {
         titre: article.titre, url: '/articles/' + slugify(article.titre), metaTitre: article.metaTitre, metaDescription: article.metaDescription,
         onMetaTitre: (v) => { article.metaTitre = v; maj(); }, onMetaDescription: (v) => { article.metaDescription = v; maj(); },
       });
+    } else {
+      rendreOngletTraduction(panneau, article, ['titre', 'extrait', 'contenu'], maj);
     }
     mise.appendChild(el('div', {}, ongletsDiv, panneau));
 
@@ -1863,6 +1889,13 @@
       champTexte('Nom du site', state.reglages.nomSite, (v) => { state.reglages.nomSite = v; maj(); }),
       champTextarea('Description / slogan', state.reglages.description, (v) => { state.reglages.description = v; maj(); }),
       champAide("La charte graphique (couleurs, police) du contenu publié se règle dans le Constructeur, onglet « Réglages du site ».")));
+
+    c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Langues'),
+      champSelect('Langue secondaire', [
+        { label: 'Aucune (site en une seule langue)', valeur: '' },
+        ...Object.keys(LANGUES_DISPONIBLES).map((code) => ({ label: LANGUES_DISPONIBLES[code], valeur: code })),
+      ], state.reglages.langueSecondaire || '', (v) => { state.reglages.langueSecondaire = v || null; maj(); rafraichirContenu(); }),
+      champAide('Une fois activée, un onglet « Traduction » apparaît sur chaque page et article, et un sélecteur de langue s’affiche sur le site public (comme aardesign.fr en FR/EN).')));
 
     c.appendChild(rendreCarteSauvegardeDonnees());
   }

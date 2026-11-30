@@ -62,6 +62,38 @@
   } catch (e) { return; }
   if (!state || typeof state !== 'object') return;
 
+  // -------------------------------------------------- langue (traduction basique, une langue secondaire au choix)
+  // Même principe que ?page= / ?article= : pas de vrai routage, donc ?lang=<code> porte la langue demandée.
+  const langueSecondaire = state.reglages && state.reglages.langueSecondaire;
+  const langueDemandee = new URLSearchParams(location.search).get('lang');
+  const langActive = (langueSecondaire && langueDemandee === langueSecondaire) ? langueDemandee : null;
+  function t(item, champ) {
+    if (langActive && item && item.traductions && item.traductions[langActive] && item.traductions[langActive][champ]) {
+      return item.traductions[langActive][champ];
+    }
+    return item ? item[champ] : '';
+  }
+  function conserverLangue(url) {
+    if (!langActive) return url;
+    return url + (url.includes('?') ? '&' : '?') + 'lang=' + encodeURIComponent(langActive);
+  }
+  const selecteurLangue = document.getElementById('selecteur-langue');
+  if (selecteurLangue && langueSecondaire) {
+    const params = new URLSearchParams(location.search);
+    params.delete('lang');
+    const qsPrincipale = params.toString();
+    params.set('lang', langueSecondaire);
+    const qsSecondaire = params.toString();
+    const lienPrincipale = document.getElementById('lien-lang-principale');
+    const lienSecondaire = document.getElementById('lien-lang-secondaire');
+    lienPrincipale.href = 'index.html' + (qsPrincipale ? '?' + qsPrincipale : '');
+    lienSecondaire.href = 'index.html?' + qsSecondaire;
+    lienSecondaire.textContent = langueSecondaire.toUpperCase();
+    lienPrincipale.classList.toggle('actif', !langActive);
+    lienSecondaire.classList.toggle('actif', !!langActive);
+    selecteurLangue.hidden = false;
+  }
+
   // -------------------------------------------------- en-tête (nom du site + menu)
   if (state.apparence && state.apparence.header) {
     const header = state.apparence.header;
@@ -103,8 +135,8 @@
     const titre = document.getElementById('a-propos-titre');
     const contenu = document.getElementById('a-propos-contenu');
     if (section && titre && contenu) {
-      titre.textContent = pageAffichee.titre || '';
-      contenu.innerHTML = pageAffichee.contenu;
+      titre.textContent = t(pageAffichee, 'titre') || '';
+      contenu.innerHTML = t(pageAffichee, 'contenu');
       if (pageAffichee.type === 'vente' && pageAffichee.ctaTexte) {
         contenu.appendChild(el('p', {}, el('a', { class: 'bouton', href: pageAffichee.ctaLien || '#' }, pageAffichee.ctaTexte)));
       }
@@ -152,9 +184,9 @@
     if (articlesPublies.length) {
       grilleArticles.innerHTML = '';
       articlesPublies.forEach((a) => {
-        grilleArticles.appendChild(el('a', { class: 'carte', href: 'index.html?article=' + encodeURIComponent(a.id) },
-          el('img', { src: a.imageUrl || '', alt: a.titre }),
-          el('div', { class: 'carte__corps' }, el('h3', {}, a.titre), el('p', {}, a.extrait || ''))));
+        grilleArticles.appendChild(el('a', { class: 'carte', href: conserverLangue('index.html?article=' + encodeURIComponent(a.id)) },
+          el('img', { src: a.imageUrl || '', alt: t(a, 'titre') }),
+          el('div', { class: 'carte__corps' }, el('h3', {}, t(a, 'titre')), el('p', {}, t(a, 'extrait') || ''))));
       });
     }
   }
@@ -170,14 +202,16 @@
       const image = document.getElementById('article-detail-image');
       const contenu = document.getElementById('article-detail-contenu');
       if (section && titre && contenu) {
-        titre.textContent = article.titre || '';
+        titre.textContent = t(article, 'titre') || '';
         const categorie = Array.isArray(state.categoriesArticles) && state.categoriesArticles.find((c) => c.id === article.categorieId);
         meta.textContent = [article.auteur, article.datePublication, categorie && categorie.nom].filter(Boolean).join(' · ');
         image.src = article.imageUrl || '';
-        contenu.innerHTML = article.contenu || '';
+        contenu.innerHTML = t(article, 'contenu') || '';
         section.style.display = 'block';
+        const retour = document.getElementById('article-detail-retour');
+        if (retour) retour.href = conserverLangue('index.html');
       }
-      document.title = article.metaTitre || article.titre || document.title;
+      document.title = article.metaTitre || t(article, 'titre') || document.title;
       if (article.metaDescription || article.extrait) {
         let m = document.querySelector('meta[name="description"]');
         if (!m) { m = el('meta', { name: 'description' }); document.head.appendChild(m); }
