@@ -327,6 +327,7 @@
         },
       ],
       apparence: {
+        theme: 'clair',
         header: {
           logoTexte: 'Le Fournil de Claire', logoUrl: '/',
           menu: [
@@ -1714,6 +1715,15 @@
     const header = state.apparence.header;
     const footer = state.apparence.footer;
     const maj = () => marquerModifie();
+
+    const carteTheme = el('div', { class: 'carte' }, el('h2', {}, 'Thème'),
+      champAide('Choisissez l’apparence par défaut du site. Un visiteur qui bascule lui-même le thème (icône 🌙/☀️ dans l’en-tête) garde son choix, quel que soit ce réglage.'));
+    carteTheme.appendChild(champSelect('Apparence du site', [
+      { label: 'Clair', valeur: 'clair' },
+      { label: 'Sombre', valeur: 'sombre' },
+      { label: 'Automatique (selon l’appareil du visiteur)', valeur: 'auto' },
+    ], state.apparence.theme || 'clair', (v) => { state.apparence.theme = v; maj(); }));
+    c.appendChild(carteTheme);
 
     const carteHeader = el('div', { class: 'carte' }, el('h2', {}, 'En-tête du site'));
     carteHeader.appendChild(el('div', { class: 'champ-inline' },
