@@ -13,6 +13,8 @@
   header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;max-width:1040px;margin:0 auto;position:relative}
   .marque{font-weight:700;font-size:1.2rem}
   nav a{color:var(--doux);text-decoration:none;margin-left:22px;font-size:.92rem}
+  .actions-entete{display:flex;align-items:center;gap:2px}
+  .bouton-recherche{background:none;border:0;font-size:1.1rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 8px}
   .menu-hamburger{display:none;background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 6px}
   @media (max-width:700px){
     .menu-hamburger{display:block}
@@ -106,13 +108,29 @@
   .lightbox__precedent{left:6px}
   .lightbox__suivant{right:6px}
   @media (max-width:600px){.lightbox__precedent,.lightbox__suivant{font-size:1.6rem}}
+  .recherche-modale{position:fixed;inset:0;background:rgba(10,9,7,.5);display:none;align-items:flex-start;justify-content:center;z-index:200;padding:12vh 20px 20px}
+  .recherche-modale.ouverte{display:flex}
+  .recherche-modale__boite{background:var(--fond);border-radius:14px;max-width:560px;width:100%;max-height:70vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .recherche-modale__entete{display:flex;align-items:center;border-bottom:1px solid var(--trait);padding:4px 6px 4px 16px}
+  .recherche-modale__entete input{flex:1;border:0;background:none;font:inherit;font-size:1.05rem;padding:14px 0;color:var(--encre);outline:none}
+  .recherche-modale__entete button{background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--doux);padding:6px 10px}
+  .recherche-modale__resultats{overflow-y:auto;padding:6px 0}
+  .resultat-recherche{display:block;padding:12px 18px;text-decoration:none;color:inherit}
+  .resultat-recherche:hover{background:var(--trait)}
+  .resultat-recherche__type{display:inline-block;font-size:.72rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+  .resultat-recherche__titre{font-weight:600;font-size:.96rem}
+  .resultat-recherche__extrait{color:var(--doux);font-size:.84rem;margin-top:2px}
+  .recherche-modale__vide{padding:30px 18px;text-align:center;color:var(--doux);font-size:.9rem}
 </style>
 </head>
 <body>
 
 <header>
   <span class="marque" data-edit="text" id="marque-site">Le Fournil de Claire</span>
-  <button class="menu-hamburger" id="bouton-menu-mobile" aria-label="Menu" aria-expanded="false">☰</button>
+  <div class="actions-entete">
+    <button class="bouton-recherche" id="bouton-recherche" aria-label="Rechercher" hidden>🔍</button>
+    <button class="menu-hamburger" id="bouton-menu-mobile" aria-label="Menu" aria-expanded="false">☰</button>
+  </div>
   <nav id="nav-principale">
     <a href="#pains">Nos pains</a>
     <a href="#contact">Contact</a>
@@ -245,6 +263,16 @@
       <p id="lightbox-description"></p>
       <a class="lightbox__lien" id="lightbox-lien" href="#" target="_blank" rel="noopener" hidden>Voir le projet ↗</a>
     </div>
+  </div>
+</div>
+
+<div class="recherche-modale" id="recherche-modale">
+  <div class="recherche-modale__boite">
+    <div class="recherche-modale__entete">
+      <input type="search" id="recherche-champ" placeholder="Rechercher sur le site…" autocomplete="off">
+      <button id="recherche-fermer" aria-label="Fermer">×</button>
+    </div>
+    <div class="recherche-modale__resultats" id="recherche-resultats"></div>
   </div>
 </div>
 

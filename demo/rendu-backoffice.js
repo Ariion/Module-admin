@@ -299,6 +299,80 @@
     });
   }
 
+  // -------------------------------------------------- recherche sur le site
+  // Pas de serveur ni d'index : la recherche se fait côté client, sur le contenu déjà chargé
+  // en mémoire (pages, articles, produits, portfolio), un peu comme un /recherche/ classique
+  // mais sans aller-retour réseau.
+  const boutonRecherche = document.getElementById('bouton-recherche');
+  const modaleRecherche = document.getElementById('recherche-modale');
+  if (boutonRecherche && modaleRecherche) {
+    const champRecherche = document.getElementById('recherche-champ');
+    const resultatsRecherche = document.getElementById('recherche-resultats');
+
+    function normaliser(texte) {
+      return (texte || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    }
+
+    const index = [];
+    (state.pages || []).forEach((p) => {
+      if (!p.supprime && p.statut === 'publie' && p.slug !== '/') {
+        index.push({ type: 'Page', titre: p.titre, extrait: p.metaDescription || '', href: 'index.html?page=' + encodeURIComponent(p.slug) });
+      }
+    });
+    (state.articles || []).forEach((a) => {
+      if (!a.supprime && a.statut === 'publie') {
+        index.push({ type: 'Article', titre: a.titre, extrait: a.extrait || '', href: 'index.html?article=' + encodeURIComponent(a.id) });
+      }
+    });
+    (state.produits || []).forEach((p) => {
+      if (!p.supprime && p.statut === 'actif') {
+        index.push({ type: 'Produit', titre: p.nom, extrait: p.descriptionCourte || '', href: 'index.html#pains' });
+      }
+    });
+    (state.portfolio || []).forEach((p) => {
+      if (!p.supprime && p.statut === 'publie') {
+        index.push({ type: 'Portfolio', titre: p.titre, extrait: p.description || '', href: 'index.html#portfolio-backoffice' });
+      }
+    });
+
+    boutonRecherche.hidden = false;
+
+    function afficherResultats(requete) {
+      const q = normaliser(requete).trim();
+      resultatsRecherche.innerHTML = '';
+      if (q.length < 2) return;
+      const trouves = index.filter((r) => normaliser(r.titre).includes(q) || normaliser(r.extrait).includes(q));
+      if (!trouves.length) {
+        resultatsRecherche.appendChild(el('p', { class: 'recherche-modale__vide' }, 'Aucun résultat pour « ' + requete + ' ».'));
+        return;
+      }
+      trouves.slice(0, 20).forEach((r) => {
+        resultatsRecherche.appendChild(el('a', { class: 'resultat-recherche', href: r.href },
+          el('div', { class: 'resultat-recherche__type' }, r.type),
+          el('div', { class: 'resultat-recherche__titre' }, r.titre),
+          r.extrait ? el('div', { class: 'resultat-recherche__extrait' }, r.extrait) : null));
+      });
+    }
+
+    function ouvrirRecherche() {
+      modaleRecherche.classList.add('ouverte');
+      champRecherche.value = '';
+      resultatsRecherche.innerHTML = '';
+      champRecherche.focus();
+    }
+    function fermerRecherche() {
+      modaleRecherche.classList.remove('ouverte');
+    }
+
+    boutonRecherche.addEventListener('click', ouvrirRecherche);
+    document.getElementById('recherche-fermer').addEventListener('click', fermerRecherche);
+    modaleRecherche.addEventListener('click', (e) => { if (e.target === modaleRecherche) fermerRecherche(); });
+    champRecherche.addEventListener('input', () => afficherResultats(champRecherche.value));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modaleRecherche.classList.contains('ouverte')) fermerRecherche();
+    });
+  }
+
   // -------------------------------------------------- pied de page
   if (state.apparence && state.apparence.footer) {
     const footer = state.apparence.footer;
