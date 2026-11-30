@@ -366,6 +366,10 @@
         },
       ],
       medias: [],
+      messages: [
+        { id: uid(), nom: 'Léa Morel', email: 'lea.morel@email.fr', message: "Bonjour, proposez-vous des pains sans gluten ? Merci d'avance pour votre réponse.", lu: false, dateEnvoi: Date.now() - 7200000 },
+        { id: uid(), nom: 'Hugo Fabre', email: 'hugo.fabre@email.fr', message: 'Serait-il possible de réserver une grosse commande de viennoiseries pour un anniversaire samedi prochain ?', lu: true, dateEnvoi: Date.now() - 172800000 },
+      ],
     };
   }
 
@@ -410,6 +414,15 @@
     badge.hidden = n === 0;
   }
 
+  // Badge sur "Messages" : nombre de messages non lus reçus via le formulaire de contact du site public.
+  function mettreAJourBadgeMessages() {
+    const badge = document.getElementById('badge-nav-messages');
+    if (!badge) return;
+    const n = state.messages.filter((m) => !m.lu).length;
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+  }
+
   function rafraichirContenu() {
     const conteneur = document.getElementById('contenu');
     conteneur.innerHTML = '';
@@ -428,12 +441,15 @@
       'commandes-edition': rendreEditionCommande,
       clients: rendreListeClients,
       'clients-edition': rendreEditionClient,
+      messages: rendreListeMessages,
+      'messages-edition': rendreEditionMessage,
       apparence: rendreApparence,
       reglages: rendreReglages,
     };
     (rendus[state.vue] || rendreTableauDeBord)(conteneur);
     document.getElementById('nom-site-barre').textContent = state.reglages.nomSite;
     mettreAJourBadgeCommandes();
+    mettreAJourBadgeMessages();
   }
 
   function formaterDate(ts) {
@@ -560,7 +576,7 @@
 
   // -------------------------------------------------- PAGES
 
-  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '' };
+  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '', messages: '' };
   let selectionStock = { pages: new Set(), articles: new Set(), produits: new Set(), evenements: new Set() };
 
   function rendreListePages(c) {
@@ -1501,6 +1517,71 @@
       widgetHisto.appendChild(liste);
     }
     lateral.appendChild(widgetHisto);
+    mise.appendChild(lateral);
+    c.appendChild(mise);
+  }
+
+  // -------------------------------------------------- MESSAGES (formulaire de contact du site public)
+
+  function rendreListeMessages(c) {
+    c.appendChild(el('div', { class: 'entete-vue' }, el('h1', {}, 'Messages')));
+
+    rendreBarreOutils(c, { recherche: rechercheStock.messages, onRecherche: (v) => { rechercheStock.messages = v; rafraichirContenu(); } });
+
+    const q = rechercheStock.messages.toLowerCase();
+    const items = state.messages
+      .filter((m) => !q || m.nom.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || m.message.toLowerCase().includes(q))
+      .sort((a, b) => (b.dateEnvoi || 0) - (a.dateEnvoi || 0));
+
+    const tableCarte = el('div', { class: 'table-carte' });
+    if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, 'Aucun message pour le moment.')); c.appendChild(tableCarte); return; }
+    const table = el('table', { class: 'table-liste' },
+      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Nom'), el('th', {}, 'Email'), el('th', {}, 'Message'), el('th', {}, 'Reçu'), el('th', {}, 'Actions'))));
+    const corps = el('tbody', {});
+    items.forEach((m) => {
+      corps.appendChild(el('tr', { style: m.lu ? {} : { fontWeight: '600' } },
+        el('td', {}, m.lu ? '' : el('span', { class: 'badge attente-paiement' }, 'Nouveau')),
+        el('td', {}, el('a', { class: 'titre-lien', href: '#', onclick: (e) => { e.preventDefault(); allerA('messages-edition', { id: m.id }); } }, m.nom)),
+        el('td', {}, m.email),
+        el('td', {}, (m.message || '').slice(0, 60) + (m.message && m.message.length > 60 ? '…' : '')),
+        el('td', {}, formaterDate(m.dateEnvoi)),
+        el('td', {}, el('div', { class: 'actions-ligne' },
+          el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('messages-edition', { id: m.id }); } }, 'Voir'),
+          el('button', { class: 'suppr', onclick: () => supprimerMessage(m.id) }, 'Supprimer')))));
+    });
+    table.appendChild(corps);
+    tableCarte.appendChild(table);
+    c.appendChild(tableCarte);
+  }
+
+  function supprimerMessage(id) {
+    if (!window.confirm('Supprimer définitivement ce message ?')) return;
+    state.messages = state.messages.filter((m) => m.id !== id);
+    marquerModifie();
+    rafraichirContenu();
+  }
+
+  function rendreEditionMessage(c) {
+    const message = state.messages.find((m) => m.id === state.edition.id);
+    if (!message) { allerA('messages'); return; }
+    if (!message.lu) { message.lu = true; marquerModifie(); }
+
+    c.appendChild(el('div', { class: 'fil-ariane' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('messages'); } }, 'Messages'), ' / ' + message.nom));
+    c.appendChild(el('div', { class: 'entete-vue' }, el('h1', {}, message.nom)));
+
+    const mise = el('div', { class: 'mise-en-page-edition' });
+    const panneau = el('div', { class: 'panneau-form' },
+      el('div', { class: 'champ' }, el('label', {}, 'Message'), el('p', { style: { whiteSpace: 'pre-wrap', lineHeight: '1.6' } }, message.message)));
+    mise.appendChild(el('div', {}, el('div', { class: 'onglets-form' }, el('button', { class: 'actif' }, 'Détail')), panneau));
+
+    const lateral = el('div', {},
+      el('div', { class: 'widget-lateral' },
+        el('h3', {}, 'Expéditeur'),
+        el('div', { class: 'champ-aide-texte' }, message.email),
+        el('div', { class: 'champ-aide-texte' }, formaterDate(message.dateEnvoi)),
+        el('a', { class: 'bouton-secondaire', href: 'mailto:' + message.email, style: { display: 'block', marginTop: '10px', textAlign: 'center' } }, '✉️ Répondre par email')),
+      el('div', { class: 'widget-lateral' },
+        champToggle('Marquer comme lu', message.lu, (v) => { message.lu = v; marquerModifie(); rafraichirContenu(); })));
     mise.appendChild(lateral);
     c.appendChild(mise);
   }

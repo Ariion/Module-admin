@@ -30,6 +30,14 @@
   .carte h3{margin:0 0 6px;font-size:1.02rem}
   .carte p{margin:0;color:var(--doux);font-size:.9rem}
   footer{border-top:1px solid var(--trait);margin-top:60px;padding:40px 28px 26px;text-align:center;color:var(--doux);font-size:.85rem}
+  .formulaire-contact{max-width:520px;margin-top:22px;display:flex;flex-direction:column;gap:12px}
+  .formulaire-contact__ligne{display:flex;gap:12px}
+  .formulaire-contact__ligne input{flex:1;min-width:0}
+  .formulaire-contact input,.formulaire-contact textarea{font:inherit;padding:12px 14px;border:1px solid var(--trait);border-radius:8px;background:#fff;color:var(--encre)}
+  .formulaire-contact textarea{min-height:110px;resize:vertical}
+  .formulaire-contact button{align-self:flex-start;border:0;cursor:pointer}
+  .formulaire-contact__confirmation{color:#2f7d4f;font-weight:600;font-size:.88rem}
+  @media (max-width:600px){.formulaire-contact__ligne{flex-direction:column}}
   .pied-colonnes{display:flex;justify-content:center;gap:56px;flex-wrap:wrap;max-width:1040px;margin:0 auto 26px;text-align:left}
   .pied-colonnes:empty{display:none;margin:0}
   .pied-colonne h4{margin:0 0 10px;font-size:.84rem;color:var(--encre)}
@@ -173,6 +181,15 @@
 <section id="contact">
   <h2 class="section__titre" data-edit="text">Nous trouver</h2>
   <p data-edit="text">12 rue du Four, 40200 Mimizan — ouvert du mardi au dimanche, 7h-13h30.</p>
+  <form id="formulaire-contact" class="formulaire-contact">
+    <div class="formulaire-contact__ligne">
+      <input type="text" name="nom" placeholder="Votre nom" required>
+      <input type="email" name="email" placeholder="Votre email" required>
+    </div>
+    <textarea name="message" placeholder="Votre message" required></textarea>
+    <button type="submit" class="bouton">Envoyer le message</button>
+    <p class="formulaire-contact__confirmation" id="contact-confirmation" hidden>✓ Message envoyé, merci ! Nous revenons vers vous rapidement.</p>
+  </form>
 </section>
 
 <footer>

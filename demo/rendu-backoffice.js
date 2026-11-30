@@ -29,6 +29,31 @@
 
   function piloteParBackoffice(el) { el.removeAttribute('data-edit'); }
 
+  // Formulaire de contact : doit fonctionner même sans aucune donnée backoffice existante
+  // (premier visiteur), donc câblé avant tout retour anticipé plus bas. Écrit directement dans
+  // backoffice:etat — sans backend, c'est le seul endroit où un message peut atterrir : relu par
+  // le backoffice la prochaine fois qu'il est ouvert dans CE navigateur.
+  const formulaireContact = document.getElementById('formulaire-contact');
+  if (formulaireContact) {
+    formulaireContact.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nom = formulaireContact.nom.value.trim();
+      const email = formulaireContact.email.value.trim();
+      const message = formulaireContact.message.value.trim();
+      if (!nom || !email || !message) return;
+      let etatActuel;
+      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      if (!Array.isArray(etatActuel.messages)) etatActuel.messages = [];
+      etatActuel.messages.push({ id: 'msg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nom, email, message, lu: false, dateEnvoi: Date.now() });
+      try {
+        localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel));
+        formulaireContact.reset();
+        const confirmation = document.getElementById('contact-confirmation');
+        if (confirmation) confirmation.hidden = false;
+      } catch (err) { /* stockage indisponible : on laisse le formulaire tel quel */ }
+    });
+  }
+
   let state;
   try {
     const brut = localStorage.getItem('backoffice:etat');
