@@ -52,6 +52,21 @@
     }
   }
 
+  // -------------------------------------------------- chiffres clés
+  const grilleChiffres = document.getElementById('grille-chiffres');
+  if (grilleChiffres && state.apparence && Array.isArray(state.apparence.chiffresCles)) {
+    const chiffres = state.apparence.chiffresCles.filter((ch) => ch.valeur && ch.libelle);
+    if (chiffres.length) {
+      grilleChiffres.innerHTML = '';
+      chiffres.forEach((ch) => {
+        grilleChiffres.appendChild(el('div', { class: 'chiffre-item' },
+          el('div', { class: 'chiffre-item__valeur' }, ch.valeur),
+          el('div', { class: 'chiffre-item__libelle' }, ch.libelle)));
+      });
+      document.getElementById('chiffres-cles-backoffice').style.display = 'block';
+    }
+  }
+
   // -------------------------------------------------- page affichée (contenu géré dans Pages)
   // Sans vrai serveur, impossible de router par chemin : la page demandée se passe en
   // ?page=<slug>, comme le génère le lien "↗ Aperçu" du backoffice. Sans paramètre, page d'accueil.

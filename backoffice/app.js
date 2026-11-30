@@ -347,6 +347,11 @@
           { id: uid(), nom: 'Marie D.', role: 'Cliente fidèle', texte: 'Le meilleur pain au levain du quartier, et l’accueil est toujours chaleureux.', note: 5 },
           { id: uid(), nom: 'Julien R.', role: 'Client', texte: 'Les croissants sont incroyables, je ne vais plus ailleurs depuis des mois.', note: 5 },
         ],
+        chiffresCles: [
+          { id: uid(), valeur: '15 ans', libelle: 'de savoir-faire artisanal' },
+          { id: uid(), valeur: '100%', libelle: 'farines locales et levain naturel' },
+          { id: uid(), valeur: '6j/7', libelle: 'ouvert du mardi au dimanche' },
+        ],
       },
       evenements: [
         {
@@ -1543,6 +1548,24 @@
     ajouterTemoignage.addEventListener('click', () => { temoignages.push({ id: uid(), nom: '', role: '', texte: '', note: 5 }); maj(); rafraichirContenu(); });
     carteTemoignages.appendChild(ajouterTemoignage);
     c.appendChild(carteTemoignages);
+
+    const chiffresCles = state.apparence.chiffresCles;
+    const carteChiffres = el('div', { class: 'carte' }, el('h2', {}, 'Chiffres clés'), champAide('Affichés en bandeau de statistiques sur le site public (ex. "15 ans d’expérience").'));
+    carteChiffres.appendChild(rendreListeChiffresCles(chiffresCles, maj));
+    const ajouterChiffre = el('button', { class: 'lien-ajouter' }, '+ Ajouter un chiffre');
+    ajouterChiffre.addEventListener('click', () => { chiffresCles.push({ id: uid(), valeur: '', libelle: '' }); maj(); rafraichirContenu(); });
+    carteChiffres.appendChild(ajouterChiffre);
+    c.appendChild(carteChiffres);
+  }
+
+  function rendreListeChiffresCles(liste, maj) {
+    return rendreListeReordonnable(liste, maj, (ch) => {
+      const valeurInput = el('input', { type: 'text', placeholder: 'Valeur (ex. 15 ans)', value: ch.valeur, style: { flex: '1' } });
+      valeurInput.addEventListener('input', () => { ch.valeur = valeurInput.value; maj(); });
+      const libelleInput = el('input', { type: 'text', placeholder: 'Libellé (ex. d’expérience)', value: ch.libelle, style: { flex: '2' } });
+      libelleInput.addEventListener('input', () => { ch.libelle = libelleInput.value; maj(); });
+      return [valeurInput, libelleInput];
+    });
   }
 
   function rendreListeTemoignages(liste, maj) {

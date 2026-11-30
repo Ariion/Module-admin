@@ -24,7 +24,7 @@
   .section__soustitre{color:var(--doux);margin:0 0 30px}
   .grille{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
   @media (max-width:760px){.grille{grid-template-columns:1fr}}
-  .carte{border:1px solid var(--trait);border-radius:14px;overflow:hidden;background:#fff}
+  .carte{border:1px solid var(--trait);border-radius:14px;overflow:hidden;background:#fff;display:block;color:inherit;text-decoration:none}
   .carte img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
   .carte__corps{padding:16px 18px}
   .carte h3{margin:0 0 6px;font-size:1.02rem}
@@ -52,6 +52,10 @@
   #article-detail-backoffice{display:none}
   #temoignages-backoffice{display:none}
   #agenda-backoffice{display:none}
+  #chiffres-cles-backoffice{display:none}
+  .grille-chiffres{display:flex;justify-content:center;flex-wrap:wrap;gap:40px;max-width:1040px;margin:40px auto 0;padding:0 28px;text-align:center}
+  .chiffre-item__valeur{font-size:2.2rem;font-weight:700;color:var(--accent);line-height:1.1}
+  .chiffre-item__libelle{color:var(--doux);font-size:.88rem;margin-top:4px;max-width:180px}
   .agenda-item{display:flex;gap:20px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--trait)}
   .agenda-item:last-child{border-bottom:0}
   .agenda-item__date{flex-shrink:0;width:120px;font-weight:700;color:var(--accent);font-size:.88rem}
@@ -89,6 +93,10 @@
     <a class="bouton" data-edit="link" href="#contact">Nous trouver →</a>
   </div>
 </div>
+
+<section id="chiffres-cles-backoffice">
+  <div class="grille-chiffres" id="grille-chiffres"></div>
+</section>
 
 <section id="a-propos-backoffice">
   <h2 class="section__titre" id="a-propos-titre"></h2>
