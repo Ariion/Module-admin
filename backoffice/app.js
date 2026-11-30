@@ -348,6 +348,18 @@
           { id: uid(), nom: 'Julien R.', role: 'Client', texte: 'Les croissants sont incroyables, je ne vais plus ailleurs depuis des mois.', note: 5 },
         ],
       },
+      evenements: [
+        {
+          id: uid(), titre: 'Marché de Noël artisanal', dateEvenement: new Date(Date.now() + 9 * 86400000).toISOString().slice(0, 10), heure: '09:00',
+          lieu: 'Place du village', description: 'Vente de pains spéciaux, viennoiseries et chocolats chauds.', statut: 'publie',
+          supprime: false, dateSuppression: null, dateModif: Date.now() - 100000,
+        },
+        {
+          id: uid(), titre: 'Atelier pain en famille', dateEvenement: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10), heure: '14:00',
+          lieu: 'Le Fournil de Claire', description: 'Venez pétrir et cuire votre propre pain, parent et enfant.', statut: 'publie',
+          supprime: false, dateSuppression: null, dateModif: Date.now() - 50000,
+        },
+      ],
       medias: [],
     };
   }
@@ -402,6 +414,8 @@
       'pages-edition': rendreEditionPage,
       articles: rendreListeArticles,
       'articles-edition': rendreEditionArticle,
+      evenements: rendreListeEvenements,
+      'evenements-edition': rendreEditionEvenement,
       medias: rendreMedias,
       produits: rendreListeProduits,
       'produits-edition': rendreEditionProduit,
@@ -429,6 +443,7 @@
     c.appendChild(el('div', { class: 'grille-stats' },
       carteStat(state.pages.filter((p) => !p.supprime).length, 'Pages'),
       carteStat(state.articles.filter((a) => !a.supprime).length, 'Articles'),
+      carteStat(state.evenements.filter((e) => !e.supprime).length, 'Événements'),
       carteStat(state.produits.filter((p) => !p.supprime).length, 'Produits'),
       carteStat(state.produits.reduce((s, p) => s + (p.stock || 0), 0), 'Unités en stock'),
       carteStat(state.commandes.length, 'Commandes'),
@@ -531,7 +546,7 @@
   }
 
   // -------------------------------------------------- corbeille (soft-delete) : Pages/Articles/Produits, comme WordPress
-  let vueCorbeille = { pages: false, articles: false, produits: false };
+  let vueCorbeille = { pages: false, articles: false, produits: false, evenements: false };
   function rendreFiltreCorbeille(c, cle, nbActifs, nbCorbeille) {
     c.appendChild(el('div', { class: 'filtre-corbeille' },
       el('button', { class: vueCorbeille[cle] ? '' : 'actif', onclick: () => { vueCorbeille[cle] = false; rafraichirContenu(); } }, 'Tous (' + nbActifs + ')'),
@@ -540,8 +555,8 @@
 
   // -------------------------------------------------- PAGES
 
-  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '' };
-  let selectionStock = { pages: new Set(), articles: new Set(), produits: new Set() };
+  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '' };
+  let selectionStock = { pages: new Set(), articles: new Set(), produits: new Set(), evenements: new Set() };
 
   function rendreListePages(c) {
     c.appendChild(el('div', { class: 'entete-vue' },
@@ -848,6 +863,118 @@
     champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } });
     conteneur.appendChild(el('div', { class: 'ajout-categorie', style: { marginTop: '10px' } }, champ, bouton));
     return conteneur;
+  }
+
+  // -------------------------------------------------- ÉVÉNEMENTS
+
+  function rendreListeEvenements(c) {
+    c.appendChild(el('div', { class: 'entete-vue' },
+      el('h1', {}, 'Événements'),
+      el('button', { class: 'bouton-principal', onclick: () => creerEvenement() }, '+ Ajouter un événement')));
+
+    const enCorbeille = vueCorbeille.evenements;
+    rendreFiltreCorbeille(c, 'evenements', state.evenements.filter((e) => !e.supprime).length, state.evenements.filter((e) => e.supprime).length);
+    rendreBarreOutils(c, { recherche: rechercheStock.evenements, onRecherche: (v) => { rechercheStock.evenements = v; rafraichirContenu(); } });
+
+    const q = rechercheStock.evenements.toLowerCase();
+    const items = state.evenements
+      .filter((e) => !!e.supprime === enCorbeille && (!q || e.titre.toLowerCase().includes(q) || (e.lieu || '').toLowerCase().includes(q)))
+      .sort((a, b) => (a.dateEvenement || '').localeCompare(b.dateEvenement || ''));
+
+    rendreBarreSelection(c, selectionStock.evenements, enCorbeille ? {
+      pluriel: 'événements sélectionnés',
+      actions: [
+        { label: '↩ Restaurer', onClick: (ids) => { state.evenements.forEach((e) => { if (ids.includes(e.id)) { e.supprime = false; e.dateSuppression = null; } }); } },
+        { label: '🗑 Supprimer définitivement', classe: 'bouton-danger-plein', confirmation: 'Supprimer définitivement cette sélection ? Cette action est irréversible.', onClick: (ids) => { state.evenements = state.evenements.filter((e) => !ids.includes(e.id)); } },
+      ],
+    } : {
+      pluriel: 'événements sélectionnés',
+      actions: [{ label: '🗑 Mettre à la corbeille', classe: 'bouton-danger-plein', onClick: (ids) => { state.evenements.forEach((e) => { if (ids.includes(e.id)) { e.supprime = true; e.dateSuppression = Date.now(); } }); } }],
+    });
+
+    const tableCarte = el('div', { class: 'table-carte' });
+    if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, enCorbeille ? 'La corbeille est vide.' : 'Aucun événement pour le moment.')); c.appendChild(tableCarte); return; }
+    const table = el('table', { class: 'table-liste' },
+      el('thead', {}, el('tr', {}, caseSelectionEntete(selectionStock.evenements, items.map((e) => e.id)), el('th', {}, 'Titre'), el('th', {}, 'Date'), el('th', {}, 'Lieu'), el('th', {}, 'Statut'), el('th', {}, 'Actions'))));
+    const corps = el('tbody', {});
+    items.forEach((e) => {
+      corps.appendChild(el('tr', {},
+        caseSelectionLigne(selectionStock.evenements, e.id),
+        el('td', {}, enCorbeille ? e.titre : el('a', { class: 'titre-lien', href: '#', onclick: (ev) => { ev.preventDefault(); allerA('evenements-edition', { id: e.id }); } }, e.titre)),
+        el('td', {}, formaterDateCourte(e.dateEvenement) + (e.heure ? ' · ' + e.heure : '')),
+        el('td', {}, e.lieu || '—'),
+        el('td', {}, el('span', { class: 'badge ' + e.statut }, e.statut === 'publie' ? 'Publié' : 'Brouillon')),
+        el('td', {}, enCorbeille ? el('div', { class: 'actions-ligne' },
+          el('button', { onclick: () => restaurerEvenement(e.id) }, 'Restaurer'),
+          el('button', { class: 'suppr', onclick: () => supprimerEvenementDefinitivement(e.id) }, 'Supprimer définitivement')
+        ) : el('div', { class: 'actions-ligne' },
+          el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); allerA('evenements-edition', { id: e.id }); } }, 'Modifier'),
+          el('button', { class: 'suppr', onclick: () => supprimerEvenement(e.id) }, 'Supprimer')))));
+    });
+    table.appendChild(corps);
+    tableCarte.appendChild(table);
+    c.appendChild(tableCarte);
+  }
+
+  function formaterDateCourte(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00');
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function creerEvenement() {
+    const evenement = { id: uid(), titre: 'Nouvel événement', dateEvenement: new Date().toISOString().slice(0, 10), heure: '', lieu: '', description: '', statut: 'brouillon', supprime: false, dateSuppression: null, dateModif: Date.now() };
+    state.evenements.push(evenement);
+    marquerModifie();
+    allerA('evenements-edition', { id: evenement.id });
+  }
+  function supprimerEvenement(id) {
+    if (!window.confirm('Mettre cet événement à la corbeille ?')) return;
+    const evenement = state.evenements.find((e) => e.id === id);
+    if (evenement) { evenement.supprime = true; evenement.dateSuppression = Date.now(); }
+    marquerModifie();
+    rafraichirContenu();
+  }
+  function restaurerEvenement(id) {
+    const evenement = state.evenements.find((e) => e.id === id);
+    if (evenement) { evenement.supprime = false; evenement.dateSuppression = null; }
+    marquerModifie();
+    rafraichirContenu();
+  }
+  function supprimerEvenementDefinitivement(id) {
+    if (!window.confirm('Supprimer définitivement cet événement ? Cette action est irréversible.')) return;
+    state.evenements = state.evenements.filter((e) => e.id !== id);
+    marquerModifie();
+    rafraichirContenu();
+  }
+
+  function rendreEditionEvenement(c) {
+    const evenement = state.evenements.find((e) => e.id === state.edition.id);
+    if (!evenement) { allerA('evenements'); return; }
+    const maj = () => { evenement.dateModif = Date.now(); marquerModifie(); };
+
+    c.appendChild(el('div', { class: 'fil-ariane' }, el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); allerA('evenements'); } }, 'Événements'), ' / ' + evenement.titre));
+    c.appendChild(el('div', { class: 'entete-vue' },
+      el('h1', {}, evenement.titre || 'Sans titre'),
+      el('button', { class: 'bouton-principal', onclick: () => { flusherSauvegarde(); toast('✓ Événement enregistré'); } }, 'Enregistrer')));
+
+    const mise = el('div', { class: 'mise-en-page-edition' });
+    const panneau = el('div', { class: 'panneau-form' },
+      champTexte('Titre', evenement.titre, (v) => { evenement.titre = v; maj(); }),
+      el('div', { class: 'champ-inline' },
+        champTexte('Date', evenement.dateEvenement, (v) => { evenement.dateEvenement = v; maj(); }, 'date'),
+        champTexte('Heure (optionnel)', evenement.heure, (v) => { evenement.heure = v; maj(); }, 'time')),
+      champTexte('Lieu', evenement.lieu, (v) => { evenement.lieu = v; maj(); }),
+      champTextarea('Description', evenement.description, (v) => { evenement.description = v; maj(); }, true));
+    mise.appendChild(el('div', {}, el('div', { class: 'onglets-form' }, el('button', { class: 'actif' }, 'Détail')), panneau));
+
+    const lateral = el('div', {},
+      el('div', { class: 'widget-lateral' },
+        el('h3', {}, 'Publication'),
+        champSelect('Statut', [{ valeur: 'brouillon', label: 'Brouillon' }, { valeur: 'publie', label: 'Publié' }], evenement.statut, (v) => { evenement.statut = v; maj(); rafraichirContenu(); })));
+    mise.appendChild(lateral);
+    c.appendChild(mise);
   }
 
   // -------------------------------------------------- MÉDIAS
@@ -1557,6 +1684,7 @@
       menuCreerListe.hidden = true;
       if (b.dataset.creer === 'page') creerPage();
       else if (b.dataset.creer === 'article') creerArticle();
+      else if (b.dataset.creer === 'evenement') creerEvenement();
       else if (b.dataset.creer === 'produit') creerProduit();
     });
   });

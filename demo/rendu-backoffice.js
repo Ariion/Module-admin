@@ -146,6 +146,29 @@
     }
   }
 
+  // -------------------------------------------------- agenda / événements à venir
+  const listeAgenda = document.getElementById('liste-agenda');
+  if (listeAgenda && Array.isArray(state.evenements)) {
+    const aujourdHui = new Date().toISOString().slice(0, 10);
+    const aVenir = state.evenements
+      .filter((e) => !e.supprime && e.statut === 'publie' && e.dateEvenement >= aujourdHui)
+      .sort((a, b) => (a.dateEvenement || '').localeCompare(b.dateEvenement || ''))
+      .slice(0, 4);
+    if (aVenir.length) {
+      listeAgenda.innerHTML = '';
+      aVenir.forEach((e) => {
+        const date = e.dateEvenement ? new Date(e.dateEvenement + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+        listeAgenda.appendChild(el('div', { class: 'agenda-item' },
+          el('div', { class: 'agenda-item__date' }, date + (e.heure ? ' · ' + e.heure : '')),
+          el('div', { class: 'agenda-item__corps' },
+            el('h3', {}, e.titre),
+            e.lieu ? el('p', { class: 'agenda-item__lieu' }, '📍 ' + e.lieu) : null,
+            e.description ? el('p', { class: 'agenda-item__desc' }, e.description) : null)));
+      });
+      document.getElementById('agenda-backoffice').style.display = 'block';
+    }
+  }
+
   // -------------------------------------------------- témoignages
   const grilleTemoignages = document.getElementById('grille-temoignages');
   if (grilleTemoignages && state.apparence && Array.isArray(state.apparence.temoignages)) {

@@ -51,6 +51,13 @@
   #a-propos-contenu a,#article-detail-contenu a{color:var(--accent)}
   #article-detail-backoffice{display:none}
   #temoignages-backoffice{display:none}
+  #agenda-backoffice{display:none}
+  .agenda-item{display:flex;gap:20px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--trait)}
+  .agenda-item:last-child{border-bottom:0}
+  .agenda-item__date{flex-shrink:0;width:120px;font-weight:700;color:var(--accent);font-size:.88rem}
+  .agenda-item__corps h3{margin:0 0 4px;font-size:1rem}
+  .agenda-item__lieu{color:var(--doux);font-size:.84rem;margin:0 0 4px}
+  .agenda-item__desc{color:var(--doux);font-size:.9rem;margin:0}
   .temoignage-carte{background:#fff;border:1px solid var(--trait);border-radius:14px;padding:22px 24px}
   .temoignage-carte__etoiles{color:var(--accent);font-size:.9rem;margin-bottom:10px;letter-spacing:2px}
   .temoignage-carte__texte{margin:0 0 14px;color:var(--encre);font-style:italic}
@@ -143,6 +150,11 @@
       </div>
     </article>
   </div>
+</section>
+
+<section id="agenda-backoffice">
+  <h2 class="section__titre">Prochains événements</h2>
+  <div id="liste-agenda"></div>
 </section>
 
 <section id="temoignages-backoffice">
