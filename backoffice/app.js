@@ -194,6 +194,8 @@
   function etatInitial() {
     const idPageAccueil = uid();
     const idPageVente = uid();
+    const idCatPagePrincipales = uid();
+    const idCatPageInfos = uid();
     const idCatArticleNews = uid();
     const idCatArticleConseils = uid();
     const idCatProduitBois = uid();
@@ -215,14 +217,18 @@
           id: idPageAccueil, titre: 'Accueil', slug: '/', type: 'standard', statut: 'publie',
           contenu: 'Bienvenue sur notre site. Cette page est gérée depuis le back-office.',
           metaTitre: 'Le Fournil de Claire — Boulangerie artisanale', metaDescription: 'Pain au levain, viennoiseries et pâtisseries faites main, tous les jours.',
-          ctaTexte: '', ctaLien: '', supprime: false, dateSuppression: null, dateModif: Date.now() - 86400000,
+          ctaTexte: '', ctaLien: '', categorieId: idCatPagePrincipales, supprime: false, dateSuppression: null, dateModif: Date.now() - 86400000,
         },
         {
           id: idPageVente, titre: 'Offre de lancement', slug: '/offre-lancement', type: 'vente', statut: 'publie',
           contenu: 'Profitez de -20% sur votre première commande en ligne.',
           metaTitre: 'Offre de lancement — Le Fournil de Claire', metaDescription: "Profitez d'une remise de bienvenue sur votre première commande.",
-          ctaTexte: 'J’en profite', ctaLien: '/boutique', supprime: false, dateSuppression: null, dateModif: Date.now() - 3600000,
+          ctaTexte: 'J’en profite', ctaLien: '/boutique', categorieId: idCatPagePrincipales, supprime: false, dateSuppression: null, dateModif: Date.now() - 3600000,
         },
+      ],
+      categoriesPages: [
+        { id: idCatPagePrincipales, nom: 'Pages principales' },
+        { id: idCatPageInfos, nom: 'Informations' },
       ],
       categoriesArticles: [
         { id: idCatArticleNews, nom: 'Actualités' },
@@ -538,12 +544,18 @@
       el('h1', {}, 'Pages'),
       el('button', { class: 'bouton-principal', onclick: () => creerPage() }, '+ Ajouter une page')));
 
+    const filtreCategorie = el('select', {},
+      el('option', { value: '' }, 'Toutes les catégories'),
+      ...state.categoriesPages.map((cat) => el('option', { value: cat.id }, cat.nom)));
+    filtreCategorie.addEventListener('change', () => { filtreCategoriePage = filtreCategorie.value; rafraichirContenu(); });
+    filtreCategorie.value = filtreCategoriePage || '';
+
     const enCorbeille = vueCorbeille.pages;
     rendreFiltreCorbeille(c, 'pages', state.pages.filter((p) => !p.supprime).length, state.pages.filter((p) => p.supprime).length);
-    rendreBarreOutils(c, { recherche: rechercheStock.pages, onRecherche: (v) => { rechercheStock.pages = v; rafraichirContenu(); } });
+    rendreBarreOutils(c, { recherche: rechercheStock.pages, onRecherche: (v) => { rechercheStock.pages = v; rafraichirContenu(); }, filtres: [filtreCategorie] });
 
     const q = rechercheStock.pages.toLowerCase();
-    const items = state.pages.filter((p) => !!p.supprime === enCorbeille && (!q || p.titre.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q)));
+    const items = state.pages.filter((p) => !!p.supprime === enCorbeille && (!q || p.titre.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q)) && (!filtreCategoriePage || p.categorieId === filtreCategoriePage));
 
     rendreBarreSelection(c, selectionStock.pages, enCorbeille ? {
       pluriel: 'pages sélectionnées',
@@ -560,12 +572,14 @@
     if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, enCorbeille ? 'La corbeille est vide.' : 'Aucune page pour le moment.')); c.appendChild(tableCarte); return; }
 
     const table = el('table', { class: 'table-liste' },
-      el('thead', {}, el('tr', {}, caseSelectionEntete(selectionStock.pages, items.map((p) => p.id)), el('th', {}, 'Titre'), el('th', {}, 'Type'), el('th', {}, 'URL'), el('th', {}, 'Statut'), el('th', {}, 'Modifiée'), el('th', {}, 'Actions'))));
+      el('thead', {}, el('tr', {}, caseSelectionEntete(selectionStock.pages, items.map((p) => p.id)), el('th', {}, 'Titre'), el('th', {}, 'Catégorie'), el('th', {}, 'Type'), el('th', {}, 'URL'), el('th', {}, 'Statut'), el('th', {}, 'Modifiée'), el('th', {}, 'Actions'))));
     const corps = el('tbody', {});
     items.forEach((p) => {
+      const cat = state.categoriesPages.find((cc) => cc.id === p.categorieId);
       corps.appendChild(el('tr', {},
         caseSelectionLigne(selectionStock.pages, p.id),
         el('td', {}, enCorbeille ? p.titre : el('a', { class: 'titre-lien', href: '#', onclick: (e) => { e.preventDefault(); allerA('pages-edition', { id: p.id }); } }, p.titre)),
+        el('td', {}, cat ? cat.nom : '—'),
         el('td', {}, p.type === 'vente' ? el('span', { class: 'badge type-vente' }, 'Page de vente') : 'Standard'),
         el('td', {}, p.slug),
         el('td', {}, el('span', { class: 'badge ' + p.statut }, p.statut === 'publie' ? 'Publiée' : 'Brouillon')),
@@ -582,8 +596,10 @@
     c.appendChild(tableCarte);
   }
 
+  let filtreCategoriePage = '';
+
   function creerPage() {
-    const page = { id: uid(), titre: 'Nouvelle page', slug: '/nouvelle-page', type: 'standard', statut: 'brouillon', contenu: '', metaTitre: '', metaDescription: '', ctaTexte: '', ctaLien: '', supprime: false, dateSuppression: null, dateModif: Date.now() };
+    const page = { id: uid(), titre: 'Nouvelle page', slug: '/nouvelle-page', type: 'standard', statut: 'brouillon', contenu: '', metaTitre: '', metaDescription: '', ctaTexte: '', ctaLien: '', categorieId: state.categoriesPages[0] ? state.categoriesPages[0].id : null, supprime: false, dateSuppression: null, dateModif: Date.now() };
     state.pages.push(page);
     marquerModifie();
     allerA('pages-edition', { id: page.id });
@@ -667,6 +683,17 @@
       champSelect('Statut', [{ valeur: 'brouillon', label: 'Brouillon' }, { valeur: 'publie', label: 'Publiée' }], page.statut, (v) => { page.statut = v; maj(); rafraichirContenu(); }),
       champSelect('Type de page', [{ valeur: 'standard', label: 'Standard' }, { valeur: 'vente', label: 'Page de vente' }], page.type, (v) => { page.type = v; maj(); rafraichirContenu(); }));
     lateral.appendChild(widgetPublication);
+
+    const widgetCat = el('div', { class: 'widget-lateral' }, el('h3', {}, 'Catégorie'));
+    widgetCat.appendChild(champSelect('', state.categoriesPages.map((cat) => ({ valeur: cat.id, label: cat.nom })), page.categorieId, (v) => { page.categorieId = v; maj(); }));
+    widgetCat.appendChild(gestionCategoriesWidget(state.categoriesPages, (nom) => {
+      const cat = { id: uid(), nom };
+      state.categoriesPages.push(cat);
+      page.categorieId = cat.id;
+      maj();
+      rafraichirContenu();
+    }));
+    lateral.appendChild(widgetCat);
     mise.appendChild(lateral);
     c.appendChild(mise);
   }
