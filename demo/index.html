@@ -10,9 +10,16 @@
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-  header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;max-width:1040px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;max-width:1040px;margin:0 auto;position:relative}
   .marque{font-weight:700;font-size:1.2rem}
   nav a{color:var(--doux);text-decoration:none;margin-left:22px;font-size:.92rem}
+  .menu-hamburger{display:none;background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 6px}
+  @media (max-width:700px){
+    .menu-hamburger{display:block}
+    nav#nav-principale{display:none;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:var(--fond);border-bottom:1px solid var(--trait);padding:8px 28px 16px;gap:2px;z-index:50}
+    nav#nav-principale.ouvert{display:flex}
+    nav#nav-principale a{margin-left:0;padding:10px 0}
+  }
   .hero{position:relative;max-width:1040px;margin:10px auto 0;padding:0 28px}
   .hero__photo{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:18px;display:block}
   .hero__texte{max-width:640px;margin:34px auto 0;text-align:center;padding:0 20px}
@@ -85,6 +92,7 @@
 
 <header>
   <span class="marque" data-edit="text" id="marque-site">Le Fournil de Claire</span>
+  <button class="menu-hamburger" id="bouton-menu-mobile" aria-label="Menu" aria-expanded="false">☰</button>
   <nav id="nav-principale">
     <a href="#pains">Nos pains</a>
     <a href="#contact">Contact</a>
@@ -201,6 +209,18 @@
   <a href="/backoffice/index.html" style="color:inherit;opacity:.55;text-decoration:underline">Back-office</a>
 </p>
 
+<script>
+(function () {
+  var bouton = document.getElementById('bouton-menu-mobile');
+  var nav = document.getElementById('nav-principale');
+  if (!bouton || !nav) return;
+  bouton.addEventListener('click', function () {
+    var ouvert = nav.classList.toggle('ouvert');
+    bouton.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+  });
+  nav.addEventListener('click', function (e) { if (e.target.tagName === 'A') nav.classList.remove('ouvert'); });
+})();
+</script>
 <script src="rendu-backoffice.js"></script>
 <script src="/moteur/edit.js"></script>
 </body>
