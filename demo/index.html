@@ -179,6 +179,13 @@
   .panier-recap__ligne{display:flex;justify-content:space-between;color:var(--doux)}
   .panier-recap__total{display:flex;justify-content:space-between;font-weight:700;color:var(--encre);margin-top:8px;padding-top:8px;border-top:1px solid var(--trait)}
   .panier-paiement{font-size:.84rem;color:var(--doux);background:var(--fond);border-radius:8px;padding:10px 12px}
+  .panier-code-promo{display:flex;gap:8px}
+  .panier-code-promo input{flex:1}
+  .panier-code-promo button{border:1px solid var(--trait);background:var(--surface);color:var(--encre);border-radius:8px;padding:0 14px;cursor:pointer;font-size:.86rem;font-weight:600}
+  .panier-code-promo__message{font-size:.82rem;margin:0}
+  .panier-code-promo__message.succes{color:#2f7d4f}
+  .panier-code-promo__message.erreur{color:#b3261e}
+  .panier-recap__ligne--reduction{color:#2f7d4f}
 
   .boutons-contact-rapide{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;z-index:150}
   .bouton-contact-rapide{width:52px;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.28);color:#fff}
@@ -411,6 +418,12 @@
       <input type="text" name="ville" placeholder="Ville">
     </div>
     <textarea name="notes" placeholder="Notes (allergies, précisions de retrait…)"></textarea>
+
+    <div class="panier-code-promo">
+      <input type="text" id="checkout-code-promo" placeholder="Code promo (optionnel)">
+      <button type="button" id="checkout-appliquer-code">Appliquer</button>
+    </div>
+    <p class="panier-code-promo__message" id="checkout-code-promo-message" hidden></p>
 
     <div class="panier-recap" id="checkout-recap"></div>
     <div class="panier-paiement" id="checkout-instructions"></div>

@@ -278,6 +278,9 @@
         { id: idCatProduitBois, nom: 'Pains' },
         { id: idCatProduitCuir, nom: 'Viennoiseries' },
       ],
+      codesPromo: [
+        { id: uid(), code: 'BIENVENUE10', type: 'pourcentage', valeur: 10, actif: true, dateExpiration: '', description: 'Remise de bienvenue pour les nouveaux clients, à partager sur les réseaux sociaux.' },
+      ],
       produits: [
         {
           id: idProduitPain, nom: 'Pain de campagne', sku: 'PAIN-CAMP-500', prix: 4.2, prixBarre: '',
@@ -478,6 +481,8 @@
       medias: rendreMedias,
       produits: rendreListeProduits,
       'produits-edition': rendreEditionProduit,
+      promotions: rendreListePromotions,
+      'promotions-edition': rendreEditionCodePromo,
       commandes: rendreListeCommandes,
       'commandes-edition': rendreEditionCommande,
       clients: rendreListeClients,
@@ -617,7 +622,7 @@
 
   // -------------------------------------------------- PAGES
 
-  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '', messages: '', portfolio: '' };
+  let rechercheStock = { pages: '', articles: '', produits: '', commandes: '', clients: '', evenements: '', messages: '', portfolio: '', promotions: '' };
   let selectionStock = { pages: new Set(), articles: new Set(), produits: new Set(), evenements: new Set(), portfolio: new Set() };
 
   function rendreListePages(c) {
@@ -1430,6 +1435,83 @@
     return conteneur;
   }
 
+  // -------------------------------------------------- CODES PROMO
+  // Appliqués par le visiteur lui-même au moment de commander (site public) : la réduction est
+  // ajoutée à la commande comme une ligne négative, donc le total affiché partout dans Commandes
+  // (montantCommande) reste juste sans rien connaître des codes promo.
+
+  function rendreListePromotions(c) {
+    c.appendChild(el('div', { class: 'entete-vue' },
+      el('h1', {}, 'Codes promo'),
+      el('button', { class: 'bouton-principal', onclick: () => creerCodePromo() }, '+ Ajouter un code promo')));
+    c.appendChild(el('p', { class: 'champ-aide-texte', style: { marginTop: '-8px', marginBottom: '16px' } },
+      'Un visiteur peut saisir un code actif au moment de commander, sur le site public. La réduction apparaît alors comme une ligne dans la commande.'));
+
+    rendreBarreOutils(c, { recherche: rechercheStock.promotions, onRecherche: (v) => { rechercheStock.promotions = v; rafraichirContenu(); } });
+
+    const q = rechercheStock.promotions.toLowerCase();
+    const items = state.codesPromo.filter((p) => !q || p.code.toLowerCase().includes(q));
+
+    const tableCarte = el('div', { class: 'table-carte' });
+    if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, 'Aucun code promo pour le moment.')); c.appendChild(tableCarte); return; }
+    const table = el('table', { class: 'table-liste' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Code'), el('th', {}, 'Réduction'), el('th', {}, 'Statut'), el('th', {}, 'Expire le'), el('th', {}, 'Actions'))));
+    const corps = el('tbody', {});
+    items.forEach((p) => {
+      corps.appendChild(el('tr', {},
+        el('td', {}, el('a', { class: 'titre-lien', href: '#', onclick: (e) => { e.preventDefault(); allerA('promotions-edition', { id: p.id }); } }, p.code)),
+        el('td', {}, p.type === 'pourcentage' ? (Number(p.valeur) || 0) + ' %' : (Number(p.valeur) || 0).toFixed(2) + ' €'),
+        el('td', {}, el('span', { class: 'badge ' + (p.actif ? 'publie' : 'brouillon') }, p.actif ? 'Actif' : 'Inactif')),
+        el('td', {}, p.dateExpiration ? formaterDateCourte(p.dateExpiration) : '—'),
+        el('td', {}, el('div', { class: 'actions-ligne' },
+          el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('promotions-edition', { id: p.id }); } }, 'Modifier'),
+          el('button', { class: 'suppr', onclick: () => supprimerCodePromo(p.id) }, 'Supprimer')))));
+    });
+    table.appendChild(corps);
+    tableCarte.appendChild(table);
+    c.appendChild(tableCarte);
+  }
+
+  function creerCodePromo() {
+    const code = { id: uid(), code: 'PROMO' + Math.floor(10 + Math.random() * 90), type: 'pourcentage', valeur: 10, actif: true, dateExpiration: '', description: '' };
+    state.codesPromo.push(code);
+    marquerModifie();
+    allerA('promotions-edition', { id: code.id });
+  }
+  function supprimerCodePromo(id) {
+    if (!window.confirm('Supprimer ce code promo ?')) return;
+    state.codesPromo = state.codesPromo.filter((p) => p.id !== id);
+    marquerModifie();
+    rafraichirContenu();
+  }
+
+  function rendreEditionCodePromo(c) {
+    const promo = state.codesPromo.find((p) => p.id === state.edition.id);
+    if (!promo) { allerA('promotions'); return; }
+    const maj = () => marquerModifie();
+
+    c.appendChild(el('div', { class: 'fil-ariane' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('promotions'); } }, 'Codes promo'), ' / ' + promo.code));
+    c.appendChild(el('div', { class: 'entete-vue' },
+      el('h1', {}, promo.code || 'Sans code'),
+      el('button', { class: 'bouton-principal', onclick: () => { flusherSauvegarde(); toast('✓ Code promo enregistré'); } }, 'Enregistrer')));
+
+    const mise = el('div', { class: 'mise-en-page-edition' });
+    const panneau = el('div', { class: 'panneau-form' });
+    panneau.appendChild(champTexte('Code (saisi par le client, insensible à la casse)', promo.code, (v) => { promo.code = v.toUpperCase().replace(/\s+/g, ''); maj(); rafraichirContenu(); }));
+    panneau.appendChild(el('div', { class: 'champ-inline' },
+      champSelect('Type de réduction', [{ valeur: 'pourcentage', label: 'Pourcentage' }, { valeur: 'montant', label: 'Montant fixe' }], promo.type, (v) => { promo.type = v; maj(); rafraichirContenu(); }),
+      champNombre(promo.type === 'pourcentage' ? 'Valeur (%)' : 'Valeur (€)', promo.valeur, (v) => { promo.valeur = v; maj(); })));
+    panneau.appendChild(champTexte("Date d'expiration (optionnel)", promo.dateExpiration, (v) => { promo.dateExpiration = v; maj(); }, 'date'));
+    panneau.appendChild(champTextarea('Note interne (non visible du client)', promo.description, (v) => { promo.description = v; maj(); }));
+    mise.appendChild(el('div', {}, panneau));
+
+    const lateral = el('div', {});
+    lateral.appendChild(el('div', { class: 'widget-lateral' }, el('h3', {}, 'Disponibilité'),
+      champToggle('Code actif (utilisable par les clients)', promo.actif, (v) => { promo.actif = v; maj(); rafraichirContenu(); })));
+    mise.appendChild(lateral);
+    c.appendChild(mise);
+  }
+
   // -------------------------------------------------- COMMANDES
 
   const STATUTS_COMMANDE = [
@@ -1544,19 +1626,26 @@
         el('thead', {}, el('tr', {}, el('th', {}, 'Produit'), el('th', {}, 'Prix unitaire'), el('th', {}, 'Quantité'), el('th', {}, 'Sous-total'), el('th', {}, ''))));
       const corps = el('tbody', {});
       cmd.lignes.forEach((ligne, i) => {
-        const optionsProduits = state.produits.map((p) => ({ valeur: p.id, label: p.nom }));
-        const selectProduit = selectBrut(optionsProduits, ligne.produitId, (v) => {
-          const p = state.produits.find((pp) => pp.id === v);
-          ligne.produitId = v;
-          if (p) { ligne.nom = p.nom; ligne.prixUnitaire = p.prix; }
-          maj(); rafraichirContenu();
-        });
+        // Une ligne sans produitId (ex. une réduction de code promo appliquée depuis le site
+        // public) n'est pas un produit du catalogue : son nom s'affiche tel quel, pas de sélecteur.
+        let celluleProduit;
+        if (!ligne.produitId) {
+          celluleProduit = el('span', {}, ligne.nom);
+        } else {
+          const optionsProduits = state.produits.map((p) => ({ valeur: p.id, label: p.nom }));
+          celluleProduit = selectBrut(optionsProduits, ligne.produitId, (v) => {
+            const p = state.produits.find((pp) => pp.id === v);
+            ligne.produitId = v;
+            if (p) { ligne.nom = p.nom; ligne.prixUnitaire = p.prix; }
+            maj(); rafraichirContenu();
+          });
+        }
         const qte = el('input', { type: 'number', value: ligne.quantite, min: '1' });
         qte.addEventListener('input', () => { ligne.quantite = Math.max(1, Number(qte.value) || 1); maj(); rafraichirContenu(); });
         const retirer = el('button', { class: 'suppr' }, 'Retirer');
         retirer.addEventListener('click', () => { cmd.lignes.splice(i, 1); maj(); rafraichirContenu(); });
         corps.appendChild(el('tr', {},
-          el('td', {}, selectProduit),
+          el('td', {}, celluleProduit),
           el('td', {}, Number(ligne.prixUnitaire).toFixed(2) + ' €'),
           el('td', {}, qte),
           el('td', {}, (ligne.prixUnitaire * ligne.quantite).toFixed(2) + ' €'),
@@ -1972,6 +2061,7 @@
       else if (b.dataset.creer === 'evenement') creerEvenement();
       else if (b.dataset.creer === 'projet') creerProjet();
       else if (b.dataset.creer === 'produit') creerProduit();
+      else if (b.dataset.creer === 'codepromo') creerCodePromo();
     });
   });
   document.addEventListener('click', () => { menuCreerListe.hidden = true; });

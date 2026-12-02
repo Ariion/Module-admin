@@ -298,11 +298,17 @@
     panierTiroir.classList.remove('ouvert');
     panierOverlay.classList.remove('ouvert');
   }
-  function afficherVueCheckout() {
+  // Code promo : saisi par le visiteur côté checkout, validé contre state.codesPromo (actif +
+  // non expiré). La réduction obtenue devient une ligne négative dans la commande à la
+  // validation, donc montantCommande() (admin) reste juste sans rien connaître des codes promo.
+  let codePromoApplique = null;
+  function calculerReduction(total) {
+    if (!codePromoApplique) return 0;
+    const brute = codePromoApplique.type === 'pourcentage' ? total * (codePromoApplique.valeur / 100) : codePromoApplique.valeur;
+    return Math.min(Math.max(brute, 0), total);
+  }
+  function rendreRecapCommande() {
     const { panier, total } = rendreLignesPanier();
-    if (!panier.length) return;
-    panierVueListe.hidden = true;
-    panierVueCheckout.hidden = false;
     const recap = document.getElementById('checkout-recap');
     recap.innerHTML = '';
     panier.forEach((l) => {
@@ -310,7 +316,21 @@
         el('span', {}, l.quantite + '× ' + l.nom + (l.variante ? ' (' + l.variante + ')' : '')),
         el('span', {}, (l.prixUnitaire * l.quantite).toFixed(2) + ' €')));
     });
-    recap.appendChild(el('div', { class: 'panier-recap__total' }, el('span', {}, 'Total'), el('span', {}, total.toFixed(2) + ' €')));
+    const reduction = calculerReduction(total);
+    if (reduction > 0) {
+      recap.appendChild(el('div', { class: 'panier-recap__ligne panier-recap__ligne--reduction' },
+        el('span', {}, 'Réduction (' + codePromoApplique.code + ')'),
+        el('span', {}, '−' + reduction.toFixed(2) + ' €')));
+    }
+    recap.appendChild(el('div', { class: 'panier-recap__total' }, el('span', {}, 'Total'), el('span', {}, (total - reduction).toFixed(2) + ' €')));
+    return { panier, total: total - reduction };
+  }
+  function afficherVueCheckout() {
+    const panier = chargerPanier();
+    if (!panier.length) return;
+    panierVueListe.hidden = true;
+    panierVueCheckout.hidden = false;
+    rendreRecapCommande();
 
     const instructions = document.getElementById('checkout-instructions');
     instructions.textContent = (state.reglages && state.reglages.instructionsCommande) || 'Paiement à convenir avec le commerçant lors de la confirmation de votre commande.';
@@ -321,6 +341,29 @@
     } else {
       lienExterne.hidden = true;
     }
+  }
+  const boutonAppliquerCode = document.getElementById('checkout-appliquer-code');
+  if (boutonAppliquerCode) {
+    boutonAppliquerCode.addEventListener('click', () => {
+      const champCode = document.getElementById('checkout-code-promo');
+      const message = document.getElementById('checkout-code-promo-message');
+      const saisie = (champCode.value || '').trim().toUpperCase();
+      const aujourdHui = new Date().toISOString().slice(0, 10);
+      const trouve = saisie && Array.isArray(state.codesPromo) && state.codesPromo.find((p) =>
+        p.code.toUpperCase() === saisie && p.actif && (!p.dateExpiration || p.dateExpiration >= aujourdHui));
+      if (trouve) {
+        codePromoApplique = { code: trouve.code, type: trouve.type, valeur: Number(trouve.valeur) || 0 };
+        message.hidden = false;
+        message.className = 'panier-code-promo__message succes';
+        message.textContent = '✓ Code « ' + trouve.code + ' » appliqué.';
+      } else {
+        codePromoApplique = null;
+        message.hidden = false;
+        message.className = 'panier-code-promo__message erreur';
+        message.textContent = saisie ? 'Code promo invalide ou expiré.' : 'Saisissez un code promo.';
+      }
+      rendreRecapCommande();
+    });
   }
   function afficherVueListe() {
     panierVueCheckout.hidden = true;
@@ -386,6 +429,11 @@
         prixUnitaire: l.prixUnitaire,
         quantite: l.quantite,
       }));
+      const sousTotal = lignes.reduce((s, l) => s + l.prixUnitaire * l.quantite, 0);
+      const reduction = calculerReduction(sousTotal);
+      if (reduction > 0) {
+        lignes.push({ produitId: null, nom: 'Réduction (' + codePromoApplique.code + ')', prixUnitaire: -reduction, quantite: 1 });
+      }
       lignes.forEach((l) => {
         const produit = etatActuel.produits.find((p) => p.id === l.produitId);
         if (produit && Number.isFinite(produit.stock)) produit.stock = Math.max(0, produit.stock - l.quantite);
@@ -395,6 +443,7 @@
       etatActuel.commandes.push({
         id: idVisiteur('cmd'), numero, clientId: client.id, date: new Date().toISOString().slice(0, 10),
         lignes, statut: 'attente-paiement', notesInternes: notes ? 'Notes du client : ' + notes : '', origine: 'boutique-en-ligne',
+        codePromoUtilise: codePromoApplique ? codePromoApplique.code : null,
       });
 
       try { localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel)); } catch (err) { /* stockage indisponible */ }
@@ -406,6 +455,9 @@
       });
       genererGrilleProduits();
       sauvegarderPanier([]);
+      codePromoApplique = null;
+      const messageCode = document.getElementById('checkout-code-promo-message');
+      if (messageCode) messageCode.hidden = true;
 
       const confirmation = document.getElementById('checkout-confirmation');
       const boutonValider = f.querySelector('button[type="submit"]');
