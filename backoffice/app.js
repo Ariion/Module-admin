@@ -227,6 +227,8 @@
         nomSite: 'Le Fournil de Claire',
         description: 'Boulangerie artisanale, pain au levain et viennoiseries maison.',
         langueSecondaire: null,
+        instructionsCommande: 'Paiement à la livraison ou au retrait en boutique.',
+        lienPaiementEnLigne: '',
       },
       pages: [
         {
@@ -1464,7 +1466,8 @@
     items.forEach((cmd) => {
       const client = state.clients.find((cl) => cl.id === cmd.clientId);
       corps.appendChild(el('tr', {},
-        el('td', {}, el('a', { class: 'titre-lien', href: '#', onclick: (e) => { e.preventDefault(); allerA('commandes-edition', { id: cmd.id }); } }, cmd.numero)),
+        el('td', {}, el('a', { class: 'titre-lien', href: '#', onclick: (e) => { e.preventDefault(); allerA('commandes-edition', { id: cmd.id }); } }, cmd.numero),
+          cmd.origine === 'boutique-en-ligne' ? el('span', { class: 'badge-origine-ligne', title: 'Commande passée depuis le site public' }, ' 🌐 En ligne') : null),
         el('td', {}, client ? el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('clients-edition', { id: client.id }); } }, nomClient(client)) : 'Client supprimé'),
         el('td', {}, formaterDate(new Date(cmd.date).getTime())),
         el('td', {}, montantCommande(cmd).toFixed(2) + ' €'),
@@ -1889,6 +1892,12 @@
       champTexte('Nom du site', state.reglages.nomSite, (v) => { state.reglages.nomSite = v; maj(); }),
       champTextarea('Description / slogan', state.reglages.description, (v) => { state.reglages.description = v; maj(); }),
       champAide("La charte graphique (couleurs, police) du contenu publié se règle dans le Constructeur, onglet « Réglages du site ».")));
+
+    c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Commandes en ligne'),
+      champAide('Le site public permet déjà à vos visiteurs d’ajouter des produits au panier et de passer commande (Nos pains → 🛒 Ajouter au panier). Il n’y a pas de passerelle de paiement intégrée : les commandes arrivent dans Commandes avec le statut « Attente de paiement », et le règlement se fait par le moyen que vous indiquez ci-dessous.'),
+      champTextarea('Instructions affichées au client au moment de commander', state.reglages.instructionsCommande, (v) => { state.reglages.instructionsCommande = v; maj(); }),
+      champTexte('Lien de paiement en ligne (optionnel — Stripe Payment Link, PayPal.me…)', state.reglages.lienPaiementEnLigne, (v) => { state.reglages.lienPaiementEnLigne = v; maj(); }),
+      champAide('S’il est renseigné, un bouton « Payer en ligne ↗ » apparaît au client lors de la validation de sa commande.')));
 
     c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Langues'),
       champSelect('Langue secondaire', [

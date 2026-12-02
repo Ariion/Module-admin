@@ -131,6 +131,53 @@
   .resultat-recherche__titre{font-weight:600;font-size:.96rem}
   .resultat-recherche__extrait{color:var(--doux);font-size:.84rem;margin-top:2px}
   .recherche-modale__vide{padding:30px 18px;text-align:center;color:var(--doux);font-size:.9rem}
+
+  .bouton-panier{position:relative;background:none;border:0;font-size:1.05rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 8px}
+  .bouton-panier__badge{position:absolute;top:-2px;right:-2px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:700;line-height:1;min-width:15px;height:15px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+  .bouton-panier__badge[hidden]{display:none}
+  .carte__pied{padding:0 18px 16px;display:flex;flex-direction:column;gap:8px}
+  .carte__declinaison select{width:100%;font:inherit;font-size:.86rem;padding:7px 10px;border:1px solid var(--trait);border-radius:7px;background:var(--surface);color:var(--encre)}
+  .carte__declinaison label{display:block;font-size:.76rem;color:var(--doux);margin-bottom:3px}
+  .carte__ajout-ligne{display:flex;gap:8px;align-items:center}
+  .carte__quantite{width:56px;font:inherit;font-size:.9rem;padding:7px 6px;border:1px solid var(--trait);border-radius:7px;background:var(--surface);color:var(--encre);text-align:center}
+  .carte__ajouter{flex:1;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:.86rem;padding:9px 14px;cursor:pointer}
+  .carte__ajouter:disabled{background:var(--trait);color:var(--doux);cursor:not-allowed}
+  .carte__epuise{font-size:.78rem;color:var(--doux);font-weight:600}
+  .carte__stock-bas{font-size:.76rem;color:var(--accent);margin:0}
+
+  .panier-overlay{position:fixed;inset:0;background:rgba(10,9,7,.45);display:none;z-index:300}
+  .panier-overlay.ouvert{display:block}
+  .panier-tiroir{position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);background:var(--surface);z-index:301;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+  .panier-tiroir.ouvert{transform:translateX(0)}
+  .panier-tiroir__entete{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--trait)}
+  .panier-tiroir__entete h2,.panier-tiroir__entete h3{margin:0;font-size:1.1rem}
+  .panier-tiroir__entete button{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--doux);padding:4px 8px}
+  #panier-vue-liste{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  #panier-lignes{flex:1;overflow-y:auto;padding:8px 20px}
+  .ligne-panier{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--trait)}
+  .ligne-panier img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0}
+  .ligne-panier__corps{flex:1;min-width:0}
+  .ligne-panier__nom{font-weight:600;font-size:.92rem}
+  .ligne-panier__variante{color:var(--doux);font-size:.8rem}
+  .ligne-panier__controles{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .ligne-panier__controles button{width:24px;height:24px;border-radius:999px;border:1px solid var(--trait);background:var(--surface);color:var(--encre);cursor:pointer;font-size:.9rem;line-height:1}
+  .ligne-panier__retirer{margin-left:auto;background:none;border:0;color:var(--doux);cursor:pointer;font-size:1rem}
+  .ligne-panier__prix{font-size:.86rem;color:var(--doux);white-space:nowrap}
+  .panier-vide{padding:40px 20px;text-align:center;color:var(--doux)}
+  .panier-tiroir__pied{padding:18px 20px;border-top:1px solid var(--trait)}
+  .panier-sous-total{display:flex;justify-content:space-between;margin-bottom:14px;font-size:1rem}
+  #panier-vue-checkout{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+  #panier-vue-checkout[hidden]{display:none}
+  .bouton-secondaire{display:block;text-align:center;border:1px solid var(--trait);color:var(--encre);text-decoration:none;padding:11px 14px;border-radius:999px;font-weight:600;font-size:.88rem}
+  .bouton-secondaire[hidden]{display:none}
+  #panier-vue-checkout .formulaire-contact__ligne{margin:0}
+  #panier-vue-checkout input,#panier-vue-checkout textarea{font:inherit;padding:11px 13px;border:1px solid var(--trait);border-radius:8px;background:var(--surface);color:var(--encre);width:100%}
+  #panier-vue-checkout textarea{min-height:70px;resize:vertical}
+  .lien-retour-panier{align-self:flex-start;background:none;border:0;color:var(--doux);font-size:.86rem;cursor:pointer;padding:0}
+  .panier-recap{background:var(--fond);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;font-size:.86rem}
+  .panier-recap__ligne{display:flex;justify-content:space-between;color:var(--doux)}
+  .panier-recap__total{display:flex;justify-content:space-between;font-weight:700;color:var(--encre);margin-top:8px;padding-top:8px;border-top:1px solid var(--trait)}
+  .panier-paiement{font-size:.84rem;color:var(--doux);background:var(--fond);border-radius:8px;padding:10px 12px}
 </style>
 <script>
 (function () {
@@ -173,6 +220,7 @@
     </div>
     <button class="bouton-theme" id="bouton-theme" aria-label="Changer de thème">🌙</button>
     <button class="bouton-recherche" id="bouton-recherche" aria-label="Rechercher" hidden>🔍</button>
+    <button class="bouton-panier" id="bouton-panier" aria-label="Voir le panier" hidden>🛒<span class="bouton-panier__badge" id="panier-badge" hidden>0</span></button>
     <button class="menu-hamburger" id="bouton-menu-mobile" aria-label="Menu" aria-expanded="false">☰</button>
   </div>
   <nav id="nav-principale">
@@ -319,6 +367,51 @@
     <div class="recherche-modale__resultats" id="recherche-resultats"></div>
   </div>
 </div>
+
+<div class="panier-overlay" id="panier-overlay"></div>
+<aside class="panier-tiroir" id="panier-tiroir">
+  <div id="panier-vue-liste">
+    <div class="panier-tiroir__entete">
+      <h2>Votre panier</h2>
+      <button id="panier-fermer" aria-label="Fermer">×</button>
+    </div>
+    <div id="panier-lignes"></div>
+    <p class="panier-vide" id="panier-message-vide" hidden>Votre panier est vide.</p>
+    <div class="panier-tiroir__pied" id="panier-pied" hidden>
+      <div class="panier-sous-total"><span>Sous-total</span><strong id="panier-sous-total-valeur">0,00 €</strong></div>
+      <button class="bouton" id="panier-commander" style="width:100%;border:0;cursor:pointer">Commander →</button>
+    </div>
+  </div>
+
+  <form id="panier-vue-checkout" hidden>
+    <div class="panier-tiroir__entete">
+      <h3>Vos coordonnées</h3>
+      <button type="button" id="checkout-fermer" aria-label="Fermer">×</button>
+    </div>
+    <button type="button" class="lien-retour-panier" id="checkout-retour">← Retour au panier</button>
+    <div class="formulaire-contact__ligne">
+      <input type="text" name="prenom" placeholder="Prénom" required>
+      <input type="text" name="nom" placeholder="Nom" required>
+    </div>
+    <div class="formulaire-contact__ligne">
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="tel" name="telephone" placeholder="Téléphone">
+    </div>
+    <input type="text" name="rue" placeholder="Adresse (optionnel)">
+    <div class="formulaire-contact__ligne">
+      <input type="text" name="codePostal" placeholder="Code postal">
+      <input type="text" name="ville" placeholder="Ville">
+    </div>
+    <textarea name="notes" placeholder="Notes (allergies, précisions de retrait…)"></textarea>
+
+    <div class="panier-recap" id="checkout-recap"></div>
+    <div class="panier-paiement" id="checkout-instructions"></div>
+    <a class="bouton-secondaire" id="checkout-lien-paiement-externe" target="_blank" rel="noopener" hidden>Payer en ligne ↗</a>
+
+    <button type="submit" class="bouton" style="width:100%;border:0;cursor:pointer">Valider la commande</button>
+    <p class="formulaire-contact__confirmation" id="checkout-confirmation" hidden></p>
+  </form>
+</aside>
 
 <script>
 (function () {
