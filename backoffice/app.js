@@ -231,6 +231,7 @@
         lienPaiementEnLigne: '',
         telephoneContact: '+33558123456',
         whatsapp: '33612345678',
+        domaine: '',
       },
       pages: [
         {
@@ -1984,6 +1985,15 @@
       champTextarea('Description / slogan', state.reglages.description, (v) => { state.reglages.description = v; maj(); }),
       champAide("La charte graphique (couleurs, police) du contenu publié se règle dans le Constructeur, onglet « Réglages du site ».")));
 
+    c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Référencement (SEO) & mise en ligne'),
+      champAide('Sans adresse réelle pas de visite, et sans visite pas de commande : une fois votre site hébergé sur son vrai domaine, indiquez-le ici pour générer un plan du site (sitemap.xml) et un robots.txt corrects, à déposer à la racine de votre hébergement — ce module étant 100% statique, il ne peut pas les publier lui-même automatiquement.'),
+      champTexte('Adresse du site une fois en ligne (ex. https://lefournildeclaire.fr)', state.reglages.domaine, (v) => { state.reglages.domaine = v; maj(); }),
+      (() => {
+        const boutonSitemap = el('button', { class: 'bouton-secondaire', style: { marginRight: '8px' }, onclick: () => telechargerFichierTexte(genererSitemapXML(), 'sitemap.xml', 'application/xml') }, '⬇ Télécharger sitemap.xml');
+        const boutonRobots = el('button', { class: 'bouton-secondaire', onclick: () => telechargerFichierTexte(genererRobotsTxt(), 'robots.txt', 'text/plain') }, '⬇ Télécharger robots.txt');
+        return el('div', { class: 'champ' }, boutonSitemap, boutonRobots);
+      })()));
+
     c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Contact rapide'),
       champAide('Affiche des boutons flottants d’appel et WhatsApp sur toutes les pages du site public — le moyen le plus rapide pour un visiteur mobile de vous contacter directement.'),
       champTexte('Téléphone (pour l’appel en un clic)', state.reglages.telephoneContact, (v) => { state.reglages.telephoneContact = v; maj(); }),
@@ -2006,6 +2016,36 @@
   }
 
   // Export/import JSON de toutes les données du backoffice : tout vit en localStorage, donc une vraie sauvegarde/restauration évite une perte de données irréversible.
+  function telechargerFichierTexte(contenu, nomFichier, type) {
+    const blob = new Blob([contenu], { type });
+    const url = URL.createObjectURL(blob);
+    const lien = el('a', { href: url, download: nomFichier });
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    URL.revokeObjectURL(url);
+    toast('✓ ' + nomFichier + ' téléchargé');
+  }
+  function echapperXML(texte) { return (texte || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function genererSitemapXML() {
+    const domaine = (state.reglages.domaine || '').trim().replace(/\/+$/, '');
+    const base = domaine || 'https://votre-domaine.fr';
+    const aujourdHui = new Date().toISOString().slice(0, 10);
+    const urls = [{ loc: base + '/', lastmod: aujourdHui }];
+    state.pages.filter((p) => !p.supprime && p.statut === 'publie' && p.slug !== '/').forEach((p) => {
+      urls.push({ loc: base + '/?page=' + encodeURIComponent(p.slug), lastmod: new Date(p.dateModif || Date.now()).toISOString().slice(0, 10) });
+    });
+    state.articles.filter((a) => !a.supprime && a.statut === 'publie').forEach((a) => {
+      urls.push({ loc: base + '/?article=' + encodeURIComponent(a.id), lastmod: new Date(a.dateModif || Date.now()).toISOString().slice(0, 10) });
+    });
+    const lignes = urls.map((u) => '  <url>\n    <loc>' + echapperXML(u.loc) + '</loc>\n    <lastmod>' + u.lastmod + '</lastmod>\n  </url>').join('\n');
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + lignes + '\n</urlset>\n';
+  }
+  function genererRobotsTxt() {
+    const domaine = (state.reglages.domaine || '').trim().replace(/\/+$/, '') || 'https://votre-domaine.fr';
+    return 'User-agent: *\nAllow: /\n\nSitemap: ' + domaine + '/sitemap.xml\n';
+  }
+
   function rendreCarteSauvegardeDonnees() {
     const boutonExporter = el('button', { class: 'bouton-secondaire', onclick: () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
