@@ -229,6 +229,8 @@
         langueSecondaire: null,
         instructionsCommande: 'Paiement à la livraison ou au retrait en boutique.',
         lienPaiementEnLigne: '',
+        telephoneContact: '+33558123456',
+        whatsapp: '33612345678',
       },
       pages: [
         {
@@ -1892,6 +1894,11 @@
       champTexte('Nom du site', state.reglages.nomSite, (v) => { state.reglages.nomSite = v; maj(); }),
       champTextarea('Description / slogan', state.reglages.description, (v) => { state.reglages.description = v; maj(); }),
       champAide("La charte graphique (couleurs, police) du contenu publié se règle dans le Constructeur, onglet « Réglages du site ».")));
+
+    c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Contact rapide'),
+      champAide('Affiche des boutons flottants d’appel et WhatsApp sur toutes les pages du site public — le moyen le plus rapide pour un visiteur mobile de vous contacter directement.'),
+      champTexte('Téléphone (pour l’appel en un clic)', state.reglages.telephoneContact, (v) => { state.reglages.telephoneContact = v; maj(); }),
+      champTexte('Numéro WhatsApp (optionnel, format international sans espaces, ex. 33612345678)', state.reglages.whatsapp, (v) => { state.reglages.whatsapp = v; maj(); })));
 
     c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Commandes en ligne'),
       champAide('Le site public permet déjà à vos visiteurs d’ajouter des produits au panier et de passer commande (Nos pains → 🛒 Ajouter au panier). Il n’y a pas de passerelle de paiement intégrée : les commandes arrivent dans Commandes avec le statut « Attente de paiement », et le règlement se fait par le moyen que vous indiquez ci-dessous.'),

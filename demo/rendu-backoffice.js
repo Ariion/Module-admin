@@ -659,6 +659,21 @@
     });
   }
 
+  // -------------------------------------------------- contact rapide (appel / WhatsApp flottants)
+  if (state.reglages) {
+    const boutonAppel = document.getElementById('bouton-appel');
+    if (boutonAppel && state.reglages.telephoneContact) {
+      boutonAppel.href = 'tel:' + state.reglages.telephoneContact.replace(/[^+\d]/g, '');
+      boutonAppel.hidden = false;
+    }
+    const boutonWhatsapp = document.getElementById('bouton-whatsapp');
+    if (boutonWhatsapp && state.reglages.whatsapp) {
+      const numero = state.reglages.whatsapp.replace(/\D/g, '');
+      boutonWhatsapp.href = 'https://wa.me/' + numero + '?text=' + encodeURIComponent('Bonjour, je vous contacte depuis votre site.');
+      boutonWhatsapp.hidden = false;
+    }
+  }
+
   // -------------------------------------------------- pied de page
   if (state.apparence && state.apparence.footer) {
     const footer = state.apparence.footer;
