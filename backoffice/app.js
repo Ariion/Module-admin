@@ -556,14 +556,36 @@
   function rendreTableauDeBord(c) {
     c.appendChild(el('div', { class: 'entete-vue' }, el('h1', {}, 'Tableau de bord')));
     c.appendChild(el('div', { class: 'grille-stats' },
+      carteStat(state.commandes.filter((cmd) => cmd.statut !== 'annulee').reduce((s, cmd) => s + montantCommande(cmd), 0).toFixed(2) + ' €', 'Chiffre d’affaires'),
+      carteStat(state.commandes.length, 'Commandes'),
+      carteStat(state.clients.length, 'Clients'),
+      carteStat(state.produits.reduce((s, p) => s + (p.stock || 0), 0), 'Unités en stock'),
       carteStat(state.pages.filter((p) => !p.supprime).length, 'Pages'),
       carteStat(state.articles.filter((a) => !a.supprime).length, 'Articles'),
       carteStat(state.evenements.filter((e) => !e.supprime).length, 'Événements'),
       carteStat(state.produits.filter((p) => !p.supprime).length, 'Produits'),
-      carteStat(state.produits.reduce((s, p) => s + (p.stock || 0), 0), 'Unités en stock'),
-      carteStat(state.commandes.length, 'Commandes'),
-      carteStat(state.clients.length, 'Clients'),
-      carteStat(state.commandes.filter((cmd) => cmd.statut !== 'annulee').reduce((s, cmd) => s + montantCommande(cmd), 0).toFixed(2) + ' €', 'Chiffre d’affaires')));
+      carteStat((state.abonnesNewsletter || []).length, 'Abonnés newsletter')));
+
+    // "À traiter" façon WordPress "En un coup d'œil" : ce qui demande une action, pas juste des
+    // chiffres à regarder — messages non lus, avis en attente de modération, paniers abandonnés.
+    const nbMessagesNonLus = state.messages.filter((m) => !m.lu).length;
+    const nbAvisEnAttente = state.produits.reduce((s, p) => s + (p.avis || []).filter((a) => !a.approuve).length, 0);
+    const nbPaniersAbandonnes = (state.paniersAbandonnes || []).length;
+    if (nbMessagesNonLus || nbAvisEnAttente || nbPaniersAbandonnes) {
+      const aTraiter = el('div', { class: 'carte' }, el('h2', {}, '📋 À traiter'));
+      const liste = el('ul', { class: 'liste-recents' });
+      if (nbMessagesNonLus) liste.appendChild(el('li', {},
+        el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('messages'); } }, nbMessagesNonLus + ' message' + (nbMessagesNonLus > 1 ? 's' : '') + ' non lu' + (nbMessagesNonLus > 1 ? 's' : '')),
+        el('span', { class: 'type' }, 'Messages')));
+      if (nbAvisEnAttente) liste.appendChild(el('li', {},
+        el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('produits'); } }, nbAvisEnAttente + ' avis client' + (nbAvisEnAttente > 1 ? 's' : '') + ' en attente de modération'),
+        el('span', { class: 'type' }, 'Produits')));
+      if (nbPaniersAbandonnes) liste.appendChild(el('li', {},
+        el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('paniers-abandonnes'); } }, nbPaniersAbandonnes + ' panier' + (nbPaniersAbandonnes > 1 ? 's' : '') + ' abandonné' + (nbPaniersAbandonnes > 1 ? 's' : '')),
+        el('span', { class: 'type' }, 'Marketing')));
+      aTraiter.appendChild(liste);
+      c.appendChild(aTraiter);
+    }
 
     const recents = [
       ...state.pages.filter((p) => !p.supprime).map((p) => ({ titre: p.titre, type: 'Page', date: p.dateModif, vue: 'pages-edition', id: p.id })),
