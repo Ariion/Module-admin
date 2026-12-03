@@ -5,58 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Constructeur — Socle</title>
-<link rel="stylesheet" href="style.css">
+<!--
+  Le Constructeur n'est plus une page à part : il est intégré directement dans demo/index.html
+  ("Éditeur visuel", en bas de page), pour qu'il n'y ait qu'une seule page à tester — celle-ci
+  redirige donc vers lui, en l'ouvrant directement.
+-->
+<meta http-equiv="refresh" content="0; url=/demo/index.html#editeur">
+<script>location.replace('/demo/index.html#editeur');</script>
 </head>
 <body>
-
-<div class="atelier">
-  <aside id="panneau" class="panneau">
-    <div id="panneau-contenu" class="panneau__contenu-scroll"></div>
-    <div id="panneau-pied" class="panneau-pied">
-      <div id="panneau-pied-menu" class="panneau-pied__menu" hidden>
-        <button id="bouton-bibliotheque-modeles">📁 Bibliothèque de modèles</button>
-        <button id="bouton-enregistrer-modele">💾 Enregistrer le modèle</button>
-      </div>
-      <button class="panneau-pied__icone" id="bouton-pied-fermer" title="Fermer">✕</button>
-      <button class="panneau-pied__icone" id="bouton-pied-responsive" title="Aperçu responsive">🖥</button>
-      <button class="panneau-pied__icone" id="bouton-pied-aide" title="Aide">❓</button>
-      <button class="panneau-pied__icone" id="bouton-pied-dossier" title="Modèles">📁</button>
-      <button class="panneau-pied__enregistrer" id="bouton-pied-enregistrer">Enregistrer</button>
-    </div>
-  </aside>
-  <div id="panneau-scrim" class="panneau-scrim"></div>
-  <main class="zone-travail">
-    <div class="barre-haute">
-      <div class="barre-haute__gauche">
-        <button class="barre-haute__icone barre-haute__bascule-panneau" id="bouton-bascule-panneau" title="Éléments et réglages">▤</button>
-        <button class="barre-haute__icone" id="bouton-hamburger" title="Menu">☰</button>
-        <span class="barre-haute__titre">Constructeur — page de démonstration</span>
-      </div>
-      <div class="barre-haute__centre barre-haute__appareil">
-        <button data-appareil="bureau" class="actif" title="Bureau">🖥</button>
-        <button data-appareil="tablette" title="Tablette">▤</button>
-        <button data-appareil="mobile" title="Mobile">▯</button>
-      </div>
-      <div class="barre-haute__droite">
-        <button class="barre-haute__icone" id="bouton-annuler" title="Annuler (Ctrl+Z)" disabled>↶</button>
-        <button class="barre-haute__icone" id="bouton-retablir" title="Rétablir (Ctrl+Y)" disabled>↷</button>
-        <button class="barre-haute__bouton" id="bouton-navigateur">🗂 Navigateur</button>
-        <button class="barre-haute__bouton" id="bouton-ajouter-section">+ Ajouter une section</button>
-        <button class="barre-haute__bouton barre-haute__mode" id="bouton-mode">👁 Aperçu</button>
-        <a class="barre-haute__bouton" id="bouton-voir-site" href="/demo/index.html" target="_blank" rel="noopener">↗ Voir le site</a>
-        <button class="barre-haute__bouton barre-haute__publier" id="bouton-publier">Publier</button>
-      </div>
-    </div>
-    <div class="toile-enveloppe">
-      <div class="toile-conteneur appareil-bureau" id="toile-conteneur">
-        <div id="toile" class="toile"></div>
-        <div id="poignees" class="poignees"></div>
-      </div>
-    </div>
-    <div id="navigateur-conteneur" class="navigateur-conteneur"></div>
-  </main>
-</div>
-
-<script src="app.js"></script>
+<p style="font:14px -apple-system,sans-serif;padding:24px">
+  Le Constructeur fait maintenant partie de la page de démo : redirection…
+  <a href="/demo/index.html#editeur">cliquez ici si rien ne se passe</a>.
+</p>
 </body>
 </html>

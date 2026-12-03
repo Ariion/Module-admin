@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../constructeur/style.css">
 <style>
   :root{
     --encre:#1b1b18; --doux:#6b665c; --fond:#fdfbf7; --accent:#b5541f; --accent-sombre:#8f4118; --trait:#e7e1d4; --surface:#fff;
@@ -240,6 +241,8 @@
   .popup-bienvenue p{color:var(--doux);margin:0 0 22px}
   .popup-bienvenue__code{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--accent);border-radius:10px;padding:12px 16px}
   .popup-bienvenue__code[hidden]{display:none}
+  #atelier-integre{position:fixed;inset:0;z-index:1000}
+  #atelier-integre[hidden]{display:none}
   .popup-bienvenue__code span{font-weight:700;letter-spacing:1px;color:var(--accent);font-size:1.1rem}
   .popup-bienvenue__code button{border:0;background:var(--accent);color:#fff;padding:8px 14px;border-radius:999px;font-weight:600;font-size:.82rem;cursor:pointer}
   .panier-code-promo{display:flex;gap:8px}
@@ -467,6 +470,7 @@
 </footer>
 <p style="text-align:center;margin:0 0 20px;font-size:.78rem">
   <a href="/backoffice/index.html" style="color:inherit;opacity:.55;text-decoration:underline">Back-office</a>
+  · <a href="#" id="lien-ouvrir-constructeur" style="color:inherit;opacity:.55;text-decoration:underline">Éditeur visuel</a>
 </p>
 
 <div class="lightbox" id="lightbox">
@@ -590,8 +594,84 @@
   });
 })();
 </script>
-<script src="rendu-constructeur.js"></script>
+
+<!--
+  Éditeur visuel (Constructeur) intégré directement à cette page : une seule page de test, pas
+  un outil séparé d'un côté et un site à part de l'autre. "Éditeur visuel" en bas de page ouvre ce
+  même atelier, par-dessus le site, sans jamais changer d'URL ; "✕ Fermer" dans son pied y ramène.
+  Son canevas (#toile) lit/écrit constructeur:page + constructeur:reglages-site en localStorage,
+  exactement comme constructeur/app.js le fait seul — c'est le même script, embarqué ici.
+-->
+<div class="atelier" id="atelier-integre" hidden>
+  <aside id="panneau" class="panneau">
+    <div id="panneau-contenu" class="panneau__contenu-scroll"></div>
+    <div id="panneau-pied" class="panneau-pied">
+      <div id="panneau-pied-menu" class="panneau-pied__menu" hidden>
+        <button id="bouton-bibliotheque-modeles">📁 Bibliothèque de modèles</button>
+        <button id="bouton-enregistrer-modele">💾 Enregistrer le modèle</button>
+      </div>
+      <button class="panneau-pied__icone" id="bouton-pied-fermer" title="Fermer">✕</button>
+      <button class="panneau-pied__icone" id="bouton-pied-responsive" title="Aperçu responsive">🖥</button>
+      <button class="panneau-pied__icone" id="bouton-pied-aide" title="Aide">❓</button>
+      <button class="panneau-pied__icone" id="bouton-pied-dossier" title="Modèles">📁</button>
+      <button class="panneau-pied__enregistrer" id="bouton-pied-enregistrer">Enregistrer</button>
+    </div>
+  </aside>
+  <div id="panneau-scrim" class="panneau-scrim"></div>
+  <main class="zone-travail">
+    <div class="barre-haute">
+      <div class="barre-haute__gauche">
+        <button class="barre-haute__icone barre-haute__bascule-panneau" id="bouton-bascule-panneau" title="Éléments et réglages">▤</button>
+        <button class="barre-haute__icone" id="bouton-hamburger" title="Menu">☰</button>
+        <span class="barre-haute__titre">Éditeur visuel — cette page</span>
+      </div>
+      <div class="barre-haute__centre barre-haute__appareil">
+        <button data-appareil="bureau" class="actif" title="Bureau">🖥</button>
+        <button data-appareil="tablette" title="Tablette">▤</button>
+        <button data-appareil="mobile" title="Mobile">▯</button>
+      </div>
+      <div class="barre-haute__droite">
+        <button class="barre-haute__icone" id="bouton-annuler" title="Annuler (Ctrl+Z)" disabled>↶</button>
+        <button class="barre-haute__icone" id="bouton-retablir" title="Rétablir (Ctrl+Y)" disabled>↷</button>
+        <button class="barre-haute__bouton" id="bouton-navigateur">🗂 Navigateur</button>
+        <button class="barre-haute__bouton" id="bouton-ajouter-section">+ Ajouter une section</button>
+        <button class="barre-haute__bouton barre-haute__mode" id="bouton-mode">👁 Aperçu</button>
+        <button class="barre-haute__bouton barre-haute__publier" id="bouton-publier">Publier</button>
+      </div>
+    </div>
+    <div class="toile-enveloppe">
+      <div class="toile-conteneur appareil-bureau" id="toile-conteneur">
+        <div id="toile" class="toile"></div>
+        <div id="poignees" class="poignees"></div>
+      </div>
+    </div>
+    <div id="navigateur-conteneur" class="navigateur-conteneur"></div>
+  </main>
+</div>
+
 <script src="rendu-backoffice.js"></script>
 <script src="/moteur/edit.js"></script>
+<script src="../constructeur/app.js"></script>
+<script>
+(function () {
+  var atelier = document.getElementById('atelier-integre');
+  var lienOuvrir = document.getElementById('lien-ouvrir-constructeur');
+  if (!atelier || !lienOuvrir) return;
+  function ouvrir(e) {
+    if (e) e.preventDefault();
+    atelier.hidden = false;
+  }
+  function fermer() { atelier.hidden = true; }
+  lienOuvrir.addEventListener('click', ouvrir);
+  // Le bouton "✕ Fermer" du pied de panneau existe déjà (constructeur/app.js lui attache un
+  // simple message d'information) : ce second écouteur referme en plus réellement l'atelier,
+  // puisqu'ici — à la différence de l'outil autonome — "fermer" veut vraiment dire quelque chose.
+  var boutonFermer = document.getElementById('bouton-pied-fermer');
+  if (boutonFermer) boutonFermer.addEventListener('click', fermer);
+  // Ouvre directement l'atelier si on arrive via l'ancien lien constructeur/index.html (redirigé
+  // vers cette page avec #editeur) ou un lien profond similaire.
+  if (location.hash === '#editeur') ouvrir();
+})();
+</script>
 </body>
 </html>
