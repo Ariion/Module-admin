@@ -2099,7 +2099,7 @@
   document.getElementById('bouton-annuler').addEventListener('click', annuler);
   document.getElementById('bouton-retablir').addEventListener('click', retablir);
   document.getElementById('bouton-navigateur').addEventListener('click', basculerNavigateur);
-  document.getElementById('bouton-publier').addEventListener('click', () => toast('✓ Enregistré'));
+  document.getElementById('bouton-publier').addEventListener('click', () => toast('✓ Publié — visible sur "↗ Voir le site"'));
   document.querySelectorAll('.barre-haute__appareil button').forEach((b) => b.addEventListener('click', () => { state.appareil = b.dataset.appareil; appliquerAppareil(); }));
   window.addEventListener('resize', rafraichirPoignees);
 
