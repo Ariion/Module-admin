@@ -226,6 +226,22 @@
   .panier-recap__ligne{display:flex;justify-content:space-between;color:var(--doux)}
   .panier-recap__total{display:flex;justify-content:space-between;font-weight:700;color:var(--encre);margin-top:8px;padding-top:8px;border-top:1px solid var(--trait)}
   .panier-paiement{font-size:.84rem;color:var(--doux);background:var(--fond);border-radius:8px;padding:10px 12px}
+  .panier-fidelite{font-size:.84rem;color:var(--accent);background:color-mix(in srgb, var(--accent) 12%, transparent);border-radius:8px;padding:10px 12px;margin:0}
+  .formulaire-newsletter{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:420px;margin:0 auto 32px}
+  .formulaire-newsletter input{flex:1;min-width:180px;font:inherit;padding:11px 16px;border:1px solid var(--trait);border-radius:999px;background:var(--surface);color:var(--encre)}
+  .formulaire-newsletter button{border:0;background:var(--accent);color:#fff;padding:11px 22px;border-radius:999px;font-weight:600;cursor:pointer;transition:background-color .18s}
+  .formulaire-newsletter button:hover{background:var(--accent-sombre)}
+  .formulaire-newsletter__confirmation{color:#2f7d4f;font-weight:600;font-size:.85rem;width:100%;text-align:center}
+  .popup-bienvenue-overlay{position:fixed;inset:0;background:rgba(10,9,7,.55);display:none;align-items:center;justify-content:center;z-index:400;padding:20px}
+  .popup-bienvenue-overlay.ouvert{display:flex}
+  .popup-bienvenue{position:relative;background:var(--surface);border-radius:18px;max-width:420px;width:100%;padding:36px 30px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.3)}
+  .popup-bienvenue__fermer{position:absolute;top:10px;right:12px;background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--doux)}
+  .popup-bienvenue h2{font-family:var(--police-titre);font-weight:600;font-size:1.4rem;margin:0 0 12px}
+  .popup-bienvenue p{color:var(--doux);margin:0 0 22px}
+  .popup-bienvenue__code{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--accent);border-radius:10px;padding:12px 16px}
+  .popup-bienvenue__code[hidden]{display:none}
+  .popup-bienvenue__code span{font-weight:700;letter-spacing:1px;color:var(--accent);font-size:1.1rem}
+  .popup-bienvenue__code button{border:0;background:var(--accent);color:#fff;padding:8px 14px;border-radius:999px;font-weight:600;font-size:.82rem;cursor:pointer}
   .panier-code-promo{display:flex;gap:8px}
   .panier-code-promo input{flex:1}
   .panier-code-promo button{border:1px solid var(--trait);background:var(--surface);color:var(--encre);border-radius:8px;padding:0 14px;cursor:pointer;font-size:.86rem;font-weight:600}
@@ -440,6 +456,11 @@
 </section>
 
 <footer>
+  <form id="formulaire-newsletter" class="formulaire-newsletter">
+    <input type="email" name="email" placeholder="Votre email" required>
+    <button type="submit">S'abonner</button>
+    <span class="formulaire-newsletter__confirmation" id="newsletter-confirmation" hidden>✓ Merci, vous êtes abonné(e) !</span>
+  </form>
   <div class="pied-colonnes" id="pied-colonnes"></div>
   <div class="pied-reseaux" id="pied-reseaux"></div>
   <p data-edit="text" id="pied-copyright">Le Fournil de Claire — fait à la main, tous les jours.</p>
@@ -501,6 +522,7 @@
       <input type="email" name="email" placeholder="Email" required>
       <input type="tel" name="telephone" placeholder="Téléphone">
     </div>
+    <p class="panier-fidelite" id="checkout-fidelite" hidden></p>
     <input type="text" name="rue" placeholder="Adresse (optionnel)">
     <div class="formulaire-contact__ligne">
       <input type="text" name="codePostal" placeholder="Code postal">
@@ -526,6 +548,18 @@
 <div class="boutons-contact-rapide" id="boutons-contact-rapide">
   <a class="bouton-contact-rapide bouton-contact-rapide--whatsapp" id="bouton-whatsapp" href="#" target="_blank" rel="noopener" aria-label="Contacter sur WhatsApp" hidden>💬</a>
   <a class="bouton-contact-rapide bouton-contact-rapide--appel" id="bouton-appel" href="#" aria-label="Appeler" hidden>📞</a>
+</div>
+
+<div class="popup-bienvenue-overlay" id="popup-bienvenue-overlay">
+  <div class="popup-bienvenue">
+    <button class="popup-bienvenue__fermer" id="popup-bienvenue-fermer" aria-label="Fermer">×</button>
+    <h2 id="popup-bienvenue-titre"></h2>
+    <p id="popup-bienvenue-message"></p>
+    <div class="popup-bienvenue__code" id="popup-bienvenue-code-zone" hidden>
+      <span id="popup-bienvenue-code"></span>
+      <button type="button" id="popup-bienvenue-copier">Copier le code</button>
+    </div>
+  </div>
 </div>
 
 <script>

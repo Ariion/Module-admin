@@ -234,6 +234,14 @@
         telephoneContact: '+33558123456',
         whatsapp: '33612345678',
         domaine: '',
+        fideliteActive: true,
+        fidelitePointsParEuro: 1,
+        fideliteSeuil: 100,
+        fideliteValeur: 10,
+        popupActif: true,
+        popupTitre: 'Bienvenue au Fournil de Claire !',
+        popupMessage: '-10% sur votre première commande avec le code ci-dessous.',
+        popupCodePromo: 'BIENVENUE10',
       },
       pages: [
         {
@@ -284,6 +292,10 @@
       codesPromo: [
         { id: uid(), code: 'BIENVENUE10', type: 'pourcentage', valeur: 10, actif: true, dateExpiration: '', description: 'Remise de bienvenue pour les nouveaux clients, à partager sur les réseaux sociaux.' },
       ],
+      abonnesNewsletter: [
+        { id: uid(), email: 'nathalie.bakery-fan@email.fr', date: Date.now() - 12 * 86400000 },
+      ],
+      paniersAbandonnes: [],
       produits: [
         {
           id: idProduitPain, nom: 'Pain de campagne', sku: 'PAIN-CAMP-500', prix: 4.2, prixBarre: '',
@@ -329,22 +341,22 @@
         {
           id: idClientSophie, prenom: 'Sophie', nom: 'Lambert', email: 'sophie.lambert@email.fr', telephone: '06 12 34 56 78',
           adresse: { rue: '12 rue des Lilas', ville: 'Lyon', codePostal: '69000', pays: 'France' },
-          notes: 'Cliente fidèle, commande tous les samedis.', dateInscription: '2026-08-02',
+          notes: 'Cliente fidèle, commande tous les samedis.', dateInscription: '2026-08-02', pointsFidelite: 82,
         },
         {
           id: idClientMarc, prenom: 'Marc', nom: 'Perrin', email: 'marc.perrin@email.fr', telephone: '06 98 76 54 32',
           adresse: { rue: '5 avenue Victor Hugo', ville: 'Lyon', codePostal: '69006', pays: 'France' },
-          notes: '', dateInscription: '2026-09-15',
+          notes: '', dateInscription: '2026-09-15', pointsFidelite: 24,
         },
         {
           id: idClientJulie, prenom: 'Julie', nom: 'Moreau', email: 'julie.moreau@email.fr', telephone: '07 11 22 33 44',
           adresse: { rue: '8 rue de la République', ville: 'Villeurbanne', codePostal: '69100', pays: 'France' },
-          notes: 'Allergique aux fruits à coque — à signaler en cuisine.', dateInscription: '2026-10-05',
+          notes: 'Allergique aux fruits à coque — à signaler en cuisine.', dateInscription: '2026-10-05', pointsFidelite: 4,
         },
         {
           id: idClientThomas, prenom: 'Thomas', nom: 'Girard', email: 'thomas.girard@email.fr', telephone: '06 55 44 33 22',
           adresse: { rue: '3 place Bellecour', ville: 'Lyon', codePostal: '69002', pays: 'France' },
-          notes: '', dateInscription: '2026-11-01',
+          notes: '', dateInscription: '2026-11-01', pointsFidelite: 15,
         },
       ],
       commandes: [
@@ -490,6 +502,13 @@
     badge.textContent = String(n);
     badge.hidden = n === 0;
   }
+  function mettreAJourBadgePaniers() {
+    const badge = document.getElementById('badge-nav-paniers');
+    if (!badge) return;
+    const n = state.paniersAbandonnes.length;
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+  }
 
   function rafraichirContenu() {
     const conteneur = document.getElementById('contenu');
@@ -515,6 +534,8 @@
       'clients-edition': rendreEditionClient,
       messages: rendreListeMessages,
       'messages-edition': rendreEditionMessage,
+      newsletter: rendreListeNewsletter,
+      'paniers-abandonnes': rendreListePaniersAbandonnes,
       apparence: rendreApparence,
       reglages: rendreReglages,
     };
@@ -522,6 +543,7 @@
     document.getElementById('nom-site-barre').textContent = state.reglages.nomSite;
     mettreAJourBadgeCommandes();
     mettreAJourBadgeMessages();
+    mettreAJourBadgePaniers();
   }
 
   function formaterDate(ts) {
@@ -1751,7 +1773,7 @@
     const tableCarte = el('div', { class: 'table-carte' });
     if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, 'Aucun client pour le moment.')); c.appendChild(tableCarte); return; }
     const table = el('table', { class: 'table-liste' },
-      el('thead', {}, el('tr', {}, el('th', {}, 'Nom'), el('th', {}, 'Email'), el('th', {}, 'Commandes'), el('th', {}, 'Total dépensé'), el('th', {}, 'Inscrit le'), el('th', {}, 'Actions'))));
+      el('thead', {}, el('tr', {}, el('th', {}, 'Nom'), el('th', {}, 'Email'), el('th', {}, 'Commandes'), el('th', {}, 'Total dépensé'), el('th', {}, '🎁 Points'), el('th', {}, 'Inscrit le'), el('th', {}, 'Actions'))));
     const corps = el('tbody', {});
     items.forEach((cl) => {
       corps.appendChild(el('tr', {},
@@ -1759,6 +1781,7 @@
         el('td', {}, cl.email),
         el('td', {}, String(commandesDuClient(cl.id).length)),
         el('td', {}, totalDepenseClient(cl.id).toFixed(2) + ' €'),
+        el('td', {}, String(cl.pointsFidelite || 0)),
         el('td', {}, formaterDate(new Date(cl.dateInscription).getTime())),
         el('td', {}, el('div', { class: 'actions-ligne' },
           el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('clients-edition', { id: cl.id }); } }, 'Modifier'),
@@ -1770,7 +1793,7 @@
   }
 
   function creerClient() {
-    const client = { id: uid(), prenom: '', nom: 'Nouveau client', email: '', telephone: '', adresse: { rue: '', ville: '', codePostal: '', pays: 'France' }, notes: '', dateInscription: new Date().toISOString().slice(0, 10) };
+    const client = { id: uid(), prenom: '', nom: 'Nouveau client', email: '', telephone: '', adresse: { rue: '', ville: '', codePostal: '', pays: 'France' }, notes: '', dateInscription: new Date().toISOString().slice(0, 10), pointsFidelite: 0 };
     state.clients.push(client);
     marquerModifie();
     allerA('clients-edition', { id: client.id });
@@ -1811,6 +1834,13 @@
     const lateral = el('div', {});
     lateral.appendChild(el('div', { class: 'widget-lateral' }, el('h3', {}, 'Client depuis'),
       champTexte("Date d'inscription", client.dateInscription, (v) => { client.dateInscription = v; maj(); }, 'date')));
+
+    const seuil = Number(state.reglages.fideliteSeuil) || 100;
+    lateral.appendChild(el('div', { class: 'widget-lateral' }, el('h3', {}, '🎁 Programme de fidélité'),
+      champNombre('Points actuels', client.pointsFidelite || 0, (v) => { client.pointsFidelite = v; maj(); }),
+      champAide((client.pointsFidelite || 0) >= seuil
+        ? 'A déjà assez de points pour une récompense (' + seuil + ' pts = -' + Number(state.reglages.fideliteValeur || 0).toFixed(2) + ' €), appliquée automatiquement à sa prochaine commande en ligne.'
+        : 'Encore ' + Math.max(0, seuil - (client.pointsFidelite || 0)) + ' points avant une récompense de -' + Number(state.reglages.fideliteValeur || 0).toFixed(2) + ' €.')));
 
     const historique = commandesDuClient(client.id).sort((a, b) => new Date(b.date) - new Date(a.date));
     const widgetHisto = el('div', { class: 'widget-lateral' }, el('h3', {}, 'Historique des commandes'));
@@ -1893,6 +1923,68 @@
         champToggle('Marquer comme lu', message.lu, (v) => { message.lu = v; marquerModifie(); rafraichirContenu(); })));
     mise.appendChild(lateral);
     c.appendChild(mise);
+  }
+
+  // -------------------------------------------------- NEWSLETTER (inscription depuis le pied de page du site public)
+
+  function rendreListeNewsletter(c) {
+    c.appendChild(el('div', { class: 'entete-vue' }, el('h1', {}, 'Newsletter'),
+      el('button', {
+        class: 'bouton-secondaire',
+        onclick: () => {
+          const lignes = ['email,date'].concat(state.abonnesNewsletter.map((a) => a.email + ',' + new Date(a.date).toISOString().slice(0, 10)));
+          telechargerFichierTexte(lignes.join('\n'), 'newsletter-' + slugify(state.reglages.nomSite) + '.csv', 'text/csv');
+        },
+      }, '⬇ Exporter en CSV')));
+    c.appendChild(champAide('Formulaire d’inscription visible dans le pied de page du site public. Liste exportable pour l’envoyer vers votre outil d’emailing habituel (Brevo, Mailchimp…) — l’envoi d’emails lui-même n’est pas géré ici.'));
+
+    const items = state.abonnesNewsletter.slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+    const tableCarte = el('div', { class: 'table-carte' });
+    if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, 'Aucun abonné pour le moment.')); c.appendChild(tableCarte); return; }
+    const table = el('table', { class: 'table-liste' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Email'), el('th', {}, 'Inscrit le'), el('th', {}, 'Actions'))));
+    const corps = el('tbody', {});
+    items.forEach((a) => {
+      corps.appendChild(el('tr', {},
+        el('td', {}, a.email),
+        el('td', {}, formaterDate(a.date)),
+        el('td', {}, el('button', { class: 'suppr', onclick: () => { if (!window.confirm('Désinscrire ' + a.email + ' ?')) return; state.abonnesNewsletter = state.abonnesNewsletter.filter((x) => x.id !== a.id); marquerModifie(); rafraichirContenu(); } }, 'Désinscrire'))));
+    });
+    table.appendChild(corps);
+    tableCarte.appendChild(table);
+    c.appendChild(tableCarte);
+  }
+
+  // -------------------------------------------------- PANIERS ABANDONNÉS
+  // Enregistrés depuis le site public dès qu'un visiteur renseigne son email au moment de
+  // commander sans finaliser (voir rendu-backoffice.js) : pas d'email de relance automatique sans
+  // serveur, mais de quoi recontacter la personne soi-même pendant qu'elle est encore chaude.
+
+  function rendreListePaniersAbandonnes(c) {
+    c.appendChild(el('div', { class: 'entete-vue' }, el('h1', {}, 'Paniers abandonnés')));
+    c.appendChild(champAide('Dès qu’un visiteur renseigne son email dans le tunnel de commande sans aller jusqu’au bout, son panier apparaît ici — contactez-le pendant qu’il est encore intéressé. Un panier disparaît automatiquement de cette liste s’il finalise sa commande.'));
+
+    const items = state.paniersAbandonnes.slice().sort((a, b) => (b.date || 0) - (a.date || 0));
+    const tableCarte = el('div', { class: 'table-carte' });
+    if (!items.length) { tableCarte.appendChild(el('div', { class: 'vide-liste' }, 'Aucun panier abandonné pour le moment — tant mieux !')); c.appendChild(tableCarte); return; }
+    const table = el('table', { class: 'table-liste' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Email'), el('th', {}, 'Panier'), el('th', {}, 'Montant'), el('th', {}, 'Laissé le'), el('th', {}, 'Actions'))));
+    const corps = el('tbody', {});
+    items.forEach((p) => {
+      const montant = (p.lignes || []).reduce((s, l) => s + l.prixUnitaire * l.quantite, 0);
+      const resume = (p.lignes || []).map((l) => l.quantite + '× ' + l.nom).join(', ');
+      corps.appendChild(el('tr', {},
+        el('td', {}, p.email),
+        el('td', {}, resume),
+        el('td', {}, montant.toFixed(2) + ' €'),
+        el('td', {}, formaterDate(p.date)),
+        el('td', {}, el('div', { class: 'actions-ligne' },
+          el('a', { class: 'bouton-secondaire', href: 'mailto:' + p.email }, '✉️ Contacter'),
+          el('button', { class: 'suppr', onclick: () => { state.paniersAbandonnes = state.paniersAbandonnes.filter((x) => x.id !== p.id); marquerModifie(); rafraichirContenu(); } }, 'Retirer')))));
+    });
+    table.appendChild(corps);
+    tableCarte.appendChild(table);
+    c.appendChild(tableCarte);
   }
 
   // -------------------------------------------------- APPARENCE (header / footer / menus)
@@ -2083,6 +2175,26 @@
         ...Object.keys(LANGUES_DISPONIBLES).map((code) => ({ label: LANGUES_DISPONIBLES[code], valeur: code })),
       ], state.reglages.langueSecondaire || '', (v) => { state.reglages.langueSecondaire = v || null; maj(); rafraichirContenu(); }),
       champAide('Une fois activée, un onglet « Traduction » apparaît sur chaque page et article, et un sélecteur de langue s’affiche sur le site public (comme aardesign.fr en FR/EN).')));
+
+    c.appendChild(el('div', { class: 'carte' }, el('h2', {}, '🎁 Programme de fidélité'),
+      champToggle('Activer le programme de fidélité', state.reglages.fideliteActive, (v) => { state.reglages.fideliteActive = v; maj(); rafraichirContenu(); }),
+      state.reglages.fideliteActive ? el('div', {},
+        el('div', { class: 'champ-inline' },
+          champNombre('Points gagnés par euro dépensé', state.reglages.fidelitePointsParEuro, (v) => { state.reglages.fidelitePointsParEuro = v; maj(); }),
+          champNombre('Points nécessaires pour une récompense', state.reglages.fideliteSeuil, (v) => { state.reglages.fideliteSeuil = v; maj(); })),
+        champNombre('Valeur de la récompense (€)', state.reglages.fideliteValeur, (v) => { state.reglages.fideliteValeur = v; maj(); }),
+        champAide('À chaque commande en ligne, le client gagne des points. Une fois le seuil atteint, la récompense s’applique automatiquement à sa commande suivante (repérée par son email) et le seuil est déduit de son solde.')) : null));
+
+    c.appendChild(el('div', { class: 'carte' }, el('h2', {}, '💬 Pop-up de bienvenue'),
+      champToggle('Afficher un pop-up aux nouveaux visiteurs', state.reglages.popupActif, (v) => { state.reglages.popupActif = v; maj(); rafraichirContenu(); }),
+      state.reglages.popupActif ? el('div', {},
+        champTexte('Titre', state.reglages.popupTitre, (v) => { state.reglages.popupTitre = v; maj(); }),
+        champTextarea('Message', state.reglages.popupMessage, (v) => { state.reglages.popupMessage = v; maj(); }),
+        champSelect('Code promo à mettre en avant (optionnel)', [
+          { label: 'Aucun', valeur: '' },
+          ...state.codesPromo.filter((p) => p.actif).map((p) => ({ label: p.code, valeur: p.code })),
+        ], state.reglages.popupCodePromo || '', (v) => { state.reglages.popupCodePromo = v; maj(); }),
+        champAide('Affiché une seule fois par visiteur (son navigateur retient qu’il l’a déjà vu).')) : null));
 
     c.appendChild(rendreCarteSauvegardeDonnees());
   }

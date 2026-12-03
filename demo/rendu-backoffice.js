@@ -54,6 +54,29 @@
     });
   }
 
+  // Newsletter : même principe que le formulaire de contact, fonctionne sans backoffice:etat
+  // existant. Dédoublonnée par email ; pas d'envoi d'emails réel, juste une liste exportable
+  // depuis le backoffice (Marketing → Newsletter).
+  const formulaireNewsletter = document.getElementById('formulaire-newsletter');
+  if (formulaireNewsletter) {
+    formulaireNewsletter.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = formulaireNewsletter.email.value.trim();
+      if (!email) return;
+      let etatActuel;
+      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      if (!Array.isArray(etatActuel.abonnesNewsletter)) etatActuel.abonnesNewsletter = [];
+      const dejaInscrit = etatActuel.abonnesNewsletter.some((a) => (a.email || '').toLowerCase() === email.toLowerCase());
+      if (!dejaInscrit) etatActuel.abonnesNewsletter.push({ id: 'abo' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), email, date: Date.now() });
+      try {
+        localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel));
+        formulaireNewsletter.reset();
+        const confirmation = document.getElementById('newsletter-confirmation');
+        if (confirmation) confirmation.hidden = false;
+      } catch (err) { /* stockage indisponible : on laisse le formulaire tel quel */ }
+    });
+  }
+
   let state;
   try {
     const brut = localStorage.getItem('backoffice:etat');
@@ -437,6 +460,14 @@
     if (seuil > 0 && sousTotalMarchandise >= seuil) return 0;
     return frais;
   }
+  // Fidélité : repérée par email au blur du champ (voir plus bas), sur les points déjà enregistrés
+  // pour ce client au chargement de la page — appliquée seulement si le seuil est déjà atteint.
+  let recompenseFideliteDisponible = false;
+  function calculerRecompenseFidelite(total) {
+    if (!recompenseFideliteDisponible) return 0;
+    const valeur = Number(state.reglages && state.reglages.fideliteValeur) || 0;
+    return Math.min(Math.max(valeur, 0), total);
+  }
   function rendreRecapCommande() {
     const { panier, total } = rendreLignesPanier();
     const recap = document.getElementById('checkout-recap');
@@ -452,6 +483,12 @@
         el('span', {}, 'Réduction (' + codePromoApplique.code + ')'),
         el('span', {}, '−' + reduction.toFixed(2) + ' €')));
     }
+    const recompense = calculerRecompenseFidelite(total);
+    if (recompense > 0) {
+      recap.appendChild(el('div', { class: 'panier-recap__ligne panier-recap__ligne--reduction' },
+        el('span', {}, '🎁 Récompense fidélité'),
+        el('span', {}, '−' + recompense.toFixed(2) + ' €')));
+    }
     const fraisConfigures = Number(state.reglages && state.reglages.fraisLivraison) || 0;
     const frais = calculerFraisLivraison(total);
     if (fraisConfigures > 0) {
@@ -459,7 +496,7 @@
         el('span', {}, 'Livraison'),
         el('span', {}, frais > 0 ? frais.toFixed(2) + ' €' : 'Offerte')));
     }
-    const totalFinal = total - reduction + frais;
+    const totalFinal = total - reduction - recompense + frais;
     recap.appendChild(el('div', { class: 'panier-recap__total' }, el('span', {}, 'Total'), el('span', {}, totalFinal.toFixed(2) + ' €')));
     return { panier, total: totalFinal };
   }
@@ -526,6 +563,49 @@
   const boutonRetourCheckout = document.getElementById('checkout-retour');
   if (boutonRetourCheckout) boutonRetourCheckout.addEventListener('click', afficherVueListe);
 
+  // Au blur du champ email du checkout : (1) affiche les points de fidélité déjà connus pour ce
+  // client et applique la récompense si le seuil est atteint, (2) enregistre/actualise un panier
+  // abandonné tant que la commande n'est pas validée (voir Marketing → Paniers abandonnés).
+  if (panierVueCheckout && panierVueCheckout.email) {
+    panierVueCheckout.email.addEventListener('blur', () => {
+      const email = panierVueCheckout.email.value.trim();
+      if (!email || !email.includes('@')) return;
+
+      const banniereFidelite = document.getElementById('checkout-fidelite');
+      if (banniereFidelite && state.reglages && state.reglages.fideliteActive) {
+        const client = Array.isArray(state.clients) && state.clients.find((c) => (c.email || '').toLowerCase() === email.toLowerCase());
+        const seuil = Number(state.reglages.fideliteSeuil) || 0;
+        const valeur = Number(state.reglages.fideliteValeur) || 0;
+        const points = client ? (client.pointsFidelite || 0) : 0;
+        if (points >= seuil && seuil > 0) {
+          recompenseFideliteDisponible = true;
+          banniereFidelite.textContent = '🎁 Vous avez ' + points + ' points de fidélité : -' + valeur.toFixed(2) + ' € appliqués automatiquement à cette commande !';
+          banniereFidelite.hidden = false;
+        } else if (points > 0) {
+          recompenseFideliteDisponible = false;
+          banniereFidelite.textContent = '🎁 Vous avez ' + points + ' points de fidélité (encore ' + (seuil - points) + ' avant -' + valeur.toFixed(2) + ' €).';
+          banniereFidelite.hidden = false;
+        } else {
+          recompenseFideliteDisponible = false;
+          banniereFidelite.hidden = true;
+        }
+        rendreRecapCommande();
+      }
+
+      const panierActuel = chargerPanier();
+      if (panierActuel.length) {
+        let etatActuel;
+        try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+        if (!Array.isArray(etatActuel.paniersAbandonnes)) etatActuel.paniersAbandonnes = [];
+        const lignesPanier = panierActuel.map((l) => ({ nom: l.nom + (l.variante ? ' (' + l.variante + ')' : ''), prixUnitaire: l.prixUnitaire, quantite: l.quantite }));
+        const existant = etatActuel.paniersAbandonnes.find((p) => (p.email || '').toLowerCase() === email.toLowerCase());
+        if (existant) { existant.lignes = lignesPanier; existant.date = Date.now(); }
+        else etatActuel.paniersAbandonnes.push({ id: idVisiteur('panier'), email, lignes: lignesPanier, date: Date.now() });
+        try { localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel)); } catch (err) { /* stockage indisponible */ }
+      }
+    });
+  }
+
   if (panierVueCheckout) {
     panierVueCheckout.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -553,7 +633,7 @@
         client = {
           id: idVisiteur('cli'), prenom, nom, email, telephone,
           adresse: { rue, ville, codePostal, pays: 'France' },
-          notes: '', dateInscription: new Date().toISOString().slice(0, 10),
+          notes: '', dateInscription: new Date().toISOString().slice(0, 10), pointsFidelite: 0,
         };
         etatActuel.clients.push(client);
       } else {
@@ -577,6 +657,20 @@
         const frais = calculerFraisLivraison(sousTotal);
         lignes.push({ produitId: null, nom: frais > 0 ? 'Livraison' : 'Livraison (offerte)', prixUnitaire: frais, quantite: 1 });
       }
+      // Fidélité : points gagnés sur cette commande + récompense déduite si le seuil était atteint.
+      if (state.reglages && state.reglages.fideliteActive) {
+        const pointsParEuro = Number(state.reglages.fidelitePointsParEuro) || 0;
+        const seuil = Number(state.reglages.fideliteSeuil) || 0;
+        if (!Number.isFinite(client.pointsFidelite)) client.pointsFidelite = 0;
+        if (recompenseFideliteDisponible && client.pointsFidelite >= seuil) {
+          const recompense = calculerRecompenseFidelite(sousTotal);
+          if (recompense > 0) lignes.push({ produitId: null, nom: 'Récompense fidélité', prixUnitaire: -recompense, quantite: 1 });
+          client.pointsFidelite = Math.max(0, client.pointsFidelite - seuil);
+        }
+        client.pointsFidelite += Math.floor(sousTotal * pointsParEuro);
+      }
+      if (!Array.isArray(etatActuel.paniersAbandonnes)) etatActuel.paniersAbandonnes = [];
+      etatActuel.paniersAbandonnes = etatActuel.paniersAbandonnes.filter((p) => (p.email || '').toLowerCase() !== email.toLowerCase());
       lignes.forEach((l) => {
         const produit = etatActuel.produits.find((p) => p.id === l.produitId);
         if (produit && Number.isFinite(produit.stock)) produit.stock = Math.max(0, produit.stock - l.quantite);
@@ -599,8 +693,11 @@
       genererGrilleProduits();
       sauvegarderPanier([]);
       codePromoApplique = null;
+      recompenseFideliteDisponible = false;
       const messageCode = document.getElementById('checkout-code-promo-message');
       if (messageCode) messageCode.hidden = true;
+      const banniereFideliteApres = document.getElementById('checkout-fidelite');
+      if (banniereFideliteApres) banniereFideliteApres.hidden = true;
 
       const confirmation = document.getElementById('checkout-confirmation');
       const boutonValider = f.querySelector('button[type="submit"]');
@@ -892,6 +989,46 @@
     if (copyright && footer.copyright) {
       copyright.textContent = footer.copyright;
       piloteParBackoffice(copyright);
+    }
+  }
+
+  // -------------------------------------------------- pop-up de bienvenue (une fois par visiteur)
+  if (state.reglages && state.reglages.popupActif) {
+    let dejaVu = false;
+    try { dejaVu = localStorage.getItem('socle:popup-vu') === '1'; } catch (e) { /* stockage indisponible : on affiche quand même */ }
+    const overlayPopup = document.getElementById('popup-bienvenue-overlay');
+    if (!dejaVu && overlayPopup) {
+      const titreEl = document.getElementById('popup-bienvenue-titre');
+      const messageEl = document.getElementById('popup-bienvenue-message');
+      if (titreEl) titreEl.textContent = state.reglages.popupTitre || '';
+      if (messageEl) messageEl.textContent = state.reglages.popupMessage || '';
+      const zoneCode = document.getElementById('popup-bienvenue-code-zone');
+      const codePromoVedette = state.reglages.popupCodePromo && Array.isArray(state.codesPromo) &&
+        state.codesPromo.find((p) => p.code === state.reglages.popupCodePromo && p.actif);
+      if (codePromoVedette && zoneCode) {
+        document.getElementById('popup-bienvenue-code').textContent = codePromoVedette.code;
+        zoneCode.hidden = false;
+      }
+      function fermerPopupBienvenue() {
+        overlayPopup.classList.remove('ouvert');
+        try { localStorage.setItem('socle:popup-vu', '1'); } catch (e) { /* stockage indisponible : tant pis */ }
+      }
+      const boutonFermerPopup = document.getElementById('popup-bienvenue-fermer');
+      if (boutonFermerPopup) boutonFermerPopup.addEventListener('click', fermerPopupBienvenue);
+      overlayPopup.addEventListener('click', (e) => { if (e.target === overlayPopup) fermerPopupBienvenue(); });
+      const boutonCopierCode = document.getElementById('popup-bienvenue-copier');
+      if (boutonCopierCode && codePromoVedette) {
+        boutonCopierCode.addEventListener('click', () => {
+          const reussite = () => {
+            boutonCopierCode.textContent = 'Copié !';
+            setTimeout(() => { boutonCopierCode.textContent = 'Copier le code'; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codePromoVedette.code).then(reussite).catch(() => {});
+          }
+        });
+      }
+      setTimeout(() => overlayPopup.classList.add('ouvert'), 1200);
     }
   }
 })();
