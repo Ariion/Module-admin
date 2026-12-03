@@ -428,6 +428,15 @@
     const brute = codePromoApplique.type === 'pourcentage' ? total * (codePromoApplique.valeur / 100) : codePromoApplique.valeur;
     return Math.min(Math.max(brute, 0), total);
   }
+  // Livraison : seuil de gratuité calculé sur le sous-total marchandise (hors réduction), comme
+  // dans la plupart des boutiques ("livraison offerte dès 25 € d'achat").
+  function calculerFraisLivraison(sousTotalMarchandise) {
+    const frais = Number(state.reglages && state.reglages.fraisLivraison) || 0;
+    if (frais <= 0) return 0;
+    const seuil = Number(state.reglages && state.reglages.seuilLivraisonGratuite) || 0;
+    if (seuil > 0 && sousTotalMarchandise >= seuil) return 0;
+    return frais;
+  }
   function rendreRecapCommande() {
     const { panier, total } = rendreLignesPanier();
     const recap = document.getElementById('checkout-recap');
@@ -443,8 +452,16 @@
         el('span', {}, 'Réduction (' + codePromoApplique.code + ')'),
         el('span', {}, '−' + reduction.toFixed(2) + ' €')));
     }
-    recap.appendChild(el('div', { class: 'panier-recap__total' }, el('span', {}, 'Total'), el('span', {}, (total - reduction).toFixed(2) + ' €')));
-    return { panier, total: total - reduction };
+    const fraisConfigures = Number(state.reglages && state.reglages.fraisLivraison) || 0;
+    const frais = calculerFraisLivraison(total);
+    if (fraisConfigures > 0) {
+      recap.appendChild(el('div', { class: 'panier-recap__ligne' },
+        el('span', {}, 'Livraison'),
+        el('span', {}, frais > 0 ? frais.toFixed(2) + ' €' : 'Offerte')));
+    }
+    const totalFinal = total - reduction + frais;
+    recap.appendChild(el('div', { class: 'panier-recap__total' }, el('span', {}, 'Total'), el('span', {}, totalFinal.toFixed(2) + ' €')));
+    return { panier, total: totalFinal };
   }
   function afficherVueCheckout() {
     const panier = chargerPanier();
@@ -554,6 +571,11 @@
       const reduction = calculerReduction(sousTotal);
       if (reduction > 0) {
         lignes.push({ produitId: null, nom: 'Réduction (' + codePromoApplique.code + ')', prixUnitaire: -reduction, quantite: 1 });
+      }
+      const fraisConfiguresCommande = Number(state.reglages && state.reglages.fraisLivraison) || 0;
+      if (fraisConfiguresCommande > 0) {
+        const frais = calculerFraisLivraison(sousTotal);
+        lignes.push({ produitId: null, nom: frais > 0 ? 'Livraison' : 'Livraison (offerte)', prixUnitaire: frais, quantite: 1 });
       }
       lignes.forEach((l) => {
         const produit = etatActuel.produits.find((p) => p.id === l.produitId);

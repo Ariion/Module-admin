@@ -227,8 +227,10 @@
         nomSite: 'Le Fournil de Claire',
         description: 'Boulangerie artisanale, pain au levain et viennoiseries maison.',
         langueSecondaire: null,
-        instructionsCommande: 'Paiement à la livraison ou au retrait en boutique.',
+        instructionsCommande: 'Retrait gratuit en boutique, ou livraison à domicile en option.',
         lienPaiementEnLigne: '',
+        fraisLivraison: 3.9,
+        seuilLivraisonGratuite: 25,
         telephoneContact: '+33558123456',
         whatsapp: '33612345678',
         domaine: '',
@@ -2069,7 +2071,11 @@
       champAide('Le site public permet déjà à vos visiteurs d’ajouter des produits au panier et de passer commande (Nos pains → 🛒 Ajouter au panier). Il n’y a pas de passerelle de paiement intégrée : les commandes arrivent dans Commandes avec le statut « Attente de paiement », et le règlement se fait par le moyen que vous indiquez ci-dessous.'),
       champTextarea('Instructions affichées au client au moment de commander', state.reglages.instructionsCommande, (v) => { state.reglages.instructionsCommande = v; maj(); }),
       champTexte('Lien de paiement en ligne (optionnel — Stripe Payment Link, PayPal.me…)', state.reglages.lienPaiementEnLigne, (v) => { state.reglages.lienPaiementEnLigne = v; maj(); }),
-      champAide('S’il est renseigné, un bouton « Payer en ligne ↗ » apparaît au client lors de la validation de sa commande.')));
+      champAide('S’il est renseigné, un bouton « Payer en ligne ↗ » apparaît au client lors de la validation de sa commande.'),
+      el('div', { class: 'champ-inline' },
+        champNombre('Frais de livraison (€, 0 = pas de frais de livraison proposés)', state.reglages.fraisLivraison, (v) => { state.reglages.fraisLivraison = v; maj(); }),
+        champNombre('Livraison gratuite à partir de (€)', state.reglages.seuilLivraisonGratuite, (v) => { state.reglages.seuilLivraisonGratuite = v; maj(); })),
+      champAide('Si des frais sont renseignés, ils s’ajoutent au total de la commande au-dessous du seuil de gratuité — sinon la livraison apparaît offerte.')));
 
     c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Langues'),
       champSelect('Langue secondaire', [
