@@ -951,6 +951,100 @@
     });
   }
 
+  // -------------------------------------------------- mon compte (retrouver ses commandes par email)
+  // Pas d'authentification réelle (pas de backend) : on retrouve le client par email, comme le fait
+  // déjà le checkout pour la fidélité et le panier abandonné.
+  const boutonCompte = document.getElementById('bouton-compte');
+  const modaleCompte = document.getElementById('compte-modale');
+  if (boutonCompte && modaleCompte) {
+    const champCompteEmail = document.getElementById('compte-email');
+    const formeCompte = document.getElementById('compte-recherche-forme');
+    const resultatCompte = document.getElementById('compte-resultat');
+
+    boutonCompte.hidden = false;
+
+    const statutsLisibles = {
+      'attente-paiement': 'En attente de paiement',
+      'paiement-accepte': 'Paiement accepté',
+      'en-preparation': 'En préparation',
+      'expediee': 'Expédiée',
+      'livree': 'Livrée',
+      'annulee': 'Annulée',
+    };
+    function montantCommande(cmd) { return cmd.lignes.reduce((s, l) => s + l.prixUnitaire * l.quantite, 0); }
+
+    function afficherCompte(email) {
+      resultatCompte.innerHTML = '';
+      resultatCompte.hidden = false;
+
+      // Relit localStorage à chaque recherche (plutôt que l'état chargé à l'ouverture de la page) :
+      // une commande qui vient d'être passée est écrite directement dans backoffice:etat sans mettre
+      // à jour l'objet state en mémoire (voir le gestionnaire submit du checkout plus haut).
+      let etatActuel;
+      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      const client = (etatActuel.clients || []).find((c) => (c.email || '').toLowerCase() === email.toLowerCase());
+      if (!client) {
+        resultatCompte.appendChild(el('p', { class: 'compte-vide' }, 'Aucun compte trouvé pour cet email. Vérifiez l’orthographe, ou passez votre première commande !'));
+        return;
+      }
+      try { localStorage.setItem('socle:compte-email', email); } catch (err) { /* stockage indisponible */ }
+
+      const reglages = etatActuel.reglages || {};
+      if (reglages.fideliteActive) {
+        const points = client.pointsFidelite || 0;
+        const seuil = Number(reglages.fideliteSeuil) || 0;
+        const valeur = Number(reglages.fideliteValeur) || 0;
+        resultatCompte.appendChild(el('div', { class: 'compte-fidelite' },
+          el('span', {}, seuil > 0 && points >= seuil
+            ? '🎁 Récompense disponible : -' + valeur.toFixed(2) + ' € à votre prochaine commande'
+            : 'Points de fidélité' + (seuil > 0 ? ' (' + Math.max(0, seuil - points) + ' avant -' + valeur.toFixed(2) + ' €)' : '')),
+          el('strong', {}, String(points))));
+      }
+
+      const commandes = (etatActuel.commandes || []).filter((c) => c.clientId === client.id).sort((a, b) => (a.date < b.date ? 1 : -1));
+      if (!commandes.length) {
+        resultatCompte.appendChild(el('p', { class: 'compte-vide' }, 'Aucune commande pour le moment.'));
+        return;
+      }
+      commandes.forEach((cmd) => {
+        const liste = el('ul', {}, ...cmd.lignes.map((l) => el('li', {},
+          el('span', {}, l.nom + (l.quantite > 1 ? ' ×' + l.quantite : '')),
+          el('span', {}, (l.prixUnitaire * l.quantite).toFixed(2) + ' €'))));
+        resultatCompte.appendChild(el('div', { class: 'compte-commande' },
+          el('div', { class: 'compte-commande__entete' },
+            el('div', {}, el('strong', {}, cmd.numero), ' · ' + new Date(cmd.date).toLocaleDateString('fr-FR')),
+            el('span', { class: 'compte-commande__statut' }, statutsLisibles[cmd.statut] || cmd.statut)),
+          liste,
+          el('div', { class: 'compte-commande__entete' }, el('span', {}, 'Total'), el('strong', {}, montantCommande(cmd).toFixed(2) + ' €'))));
+      });
+    }
+
+    function ouvrirCompte() {
+      modaleCompte.classList.add('ouverte');
+      resultatCompte.hidden = true;
+      let emailConnu = '';
+      try { emailConnu = localStorage.getItem('socle:compte-email') || ''; } catch (err) { /* stockage indisponible */ }
+      champCompteEmail.value = emailConnu;
+      if (emailConnu) afficherCompte(emailConnu);
+      champCompteEmail.focus();
+    }
+    function fermerCompte() {
+      modaleCompte.classList.remove('ouverte');
+    }
+
+    boutonCompte.addEventListener('click', ouvrirCompte);
+    document.getElementById('compte-fermer').addEventListener('click', fermerCompte);
+    modaleCompte.addEventListener('click', (e) => { if (e.target === modaleCompte) fermerCompte(); });
+    formeCompte.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = champCompteEmail.value.trim();
+      if (email) afficherCompte(email);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modaleCompte.classList.contains('ouverte')) fermerCompte();
+    });
+  }
+
   // -------------------------------------------------- contact rapide (appel / WhatsApp flottants)
   if (state.reglages) {
     const boutonAppel = document.getElementById('bouton-appel');

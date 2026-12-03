@@ -178,6 +178,28 @@
   .resultat-recherche__titre{font-weight:600;font-size:.96rem}
   .resultat-recherche__extrait{color:var(--doux);font-size:.84rem;margin-top:2px}
   .recherche-modale__vide{padding:30px 18px;text-align:center;color:var(--doux);font-size:.9rem}
+  .compte-modale{position:fixed;inset:0;background:rgba(10,9,7,.5);display:none;align-items:flex-start;justify-content:center;z-index:200;padding:12vh 20px 20px}
+  .compte-modale.ouverte{display:flex}
+  .compte-modale__boite{background:var(--surface);border-radius:14px;max-width:460px;width:100%;max-height:76vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .compte-modale__entete{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--trait);padding:14px 8px 14px 20px}
+  .compte-modale__entete h2{font-family:var(--police-titre);font-size:1.1rem;margin:0}
+  .compte-modale__entete button{background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--doux);padding:6px 10px}
+  .compte-modale__corps{overflow-y:auto;padding:18px 20px 22px}
+  .compte-modale__corps p.compte-aide{color:var(--doux);font-size:.86rem;margin:0 0 14px}
+  .compte-recherche{display:flex;gap:8px}
+  .compte-recherche input{flex:1;border:1px solid var(--trait);border-radius:999px;padding:10px 16px;font:inherit;font-size:.9rem;background:var(--fond);color:var(--encre)}
+  .compte-recherche button{border:0;background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;font-size:.86rem;cursor:pointer;white-space:nowrap}
+  .compte-resultat{margin-top:18px}
+  .compte-resultat[hidden]{display:none}
+  .compte-fidelite{display:flex;align-items:center;justify-content:space-between;background:var(--trait);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:.88rem}
+  .compte-fidelite strong{font-family:var(--police-titre);font-size:1.3rem;color:var(--accent)}
+  .compte-commande{border:1px solid var(--trait);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+  .compte-commande__entete{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:.88rem}
+  .compte-commande__entete strong{font-family:var(--police-titre)}
+  .compte-commande__statut{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--doux)}
+  .compte-commande ul{list-style:none;margin:8px 0 0;padding:0;font-size:.84rem;color:var(--doux)}
+  .compte-commande li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+  .compte-vide{text-align:center;color:var(--doux);font-size:.9rem;padding:20px 0}
 
   .bouton-panier{position:relative;background:none;border:0;font-size:1.05rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 8px}
   .bouton-editeur{background:none;border:0;font-size:1.05rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 8px}
@@ -303,6 +325,7 @@
     <button class="bouton-theme" id="bouton-theme" aria-label="Changer de thème">🌙</button>
     <button class="bouton-recherche" id="bouton-recherche" aria-label="Rechercher" hidden>🔍</button>
     <button class="bouton-panier" id="bouton-panier" aria-label="Voir le panier" hidden>🛒<span class="bouton-panier__badge" id="panier-badge" hidden>0</span></button>
+    <button class="bouton-panier" id="bouton-compte" aria-label="Mon compte" title="Mon compte" hidden>👤</button>
     <button class="bouton-editeur" id="bouton-ouvrir-editeur" aria-label="Modifier cette page" title="Modifier cette page">🧱</button>
     <button class="menu-hamburger" id="bouton-menu-mobile" aria-label="Menu" aria-expanded="false">☰</button>
   </div>
@@ -495,6 +518,23 @@
       <button id="recherche-fermer" aria-label="Fermer">×</button>
     </div>
     <div class="recherche-modale__resultats" id="recherche-resultats"></div>
+  </div>
+</div>
+
+<div class="compte-modale" id="compte-modale">
+  <div class="compte-modale__boite">
+    <div class="compte-modale__entete">
+      <h2>Mon compte</h2>
+      <button id="compte-fermer" aria-label="Fermer">×</button>
+    </div>
+    <div class="compte-modale__corps">
+      <p class="compte-aide">Retrouvez vos commandes et vos points de fidélité avec l'email utilisé lors de votre achat.</p>
+      <form class="compte-recherche" id="compte-recherche-forme">
+        <input type="email" id="compte-email" placeholder="votre@email.fr" autocomplete="email" required>
+        <button type="submit">Retrouver</button>
+      </form>
+      <div class="compte-resultat" id="compte-resultat" hidden></div>
+    </div>
   </div>
 </div>
 
