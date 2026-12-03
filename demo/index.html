@@ -180,6 +180,7 @@
   .recherche-modale__vide{padding:30px 18px;text-align:center;color:var(--doux);font-size:.9rem}
 
   .bouton-panier{position:relative;background:none;border:0;font-size:1.05rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 8px}
+  .bouton-editeur{background:none;border:0;font-size:1.05rem;line-height:1;cursor:pointer;color:var(--encre);padding:4px 8px}
   .bouton-panier__badge{position:absolute;top:-2px;right:-2px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:700;line-height:1;min-width:15px;height:15px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 3px}
   .bouton-panier__badge[hidden]{display:none}
   .carte__pied{padding:0 18px 16px;display:flex;flex-direction:column;gap:8px}
@@ -302,6 +303,7 @@
     <button class="bouton-theme" id="bouton-theme" aria-label="Changer de thème">🌙</button>
     <button class="bouton-recherche" id="bouton-recherche" aria-label="Rechercher" hidden>🔍</button>
     <button class="bouton-panier" id="bouton-panier" aria-label="Voir le panier" hidden>🛒<span class="bouton-panier__badge" id="panier-badge" hidden>0</span></button>
+    <button class="bouton-editeur" id="bouton-ouvrir-editeur" aria-label="Modifier cette page" title="Modifier cette page">🧱</button>
     <button class="menu-hamburger" id="bouton-menu-mobile" aria-label="Menu" aria-expanded="false">☰</button>
   </div>
   <nav id="nav-principale">
@@ -470,7 +472,6 @@
 </footer>
 <p style="text-align:center;margin:0 0 20px;font-size:.78rem">
   <a href="/backoffice/index.html" style="color:inherit;opacity:.55;text-decoration:underline">Back-office</a>
-  · <a href="#" id="lien-ouvrir-constructeur" style="color:inherit;opacity:.55;text-decoration:underline">Éditeur visuel</a>
 </p>
 
 <div class="lightbox" id="lightbox">
@@ -655,14 +656,14 @@
 <script>
 (function () {
   var atelier = document.getElementById('atelier-integre');
-  var lienOuvrir = document.getElementById('lien-ouvrir-constructeur');
-  if (!atelier || !lienOuvrir) return;
+  var boutonOuvrir = document.getElementById('bouton-ouvrir-editeur');
+  if (!atelier || !boutonOuvrir) return;
   function ouvrir(e) {
     if (e) e.preventDefault();
     atelier.hidden = false;
   }
   function fermer() { atelier.hidden = true; }
-  lienOuvrir.addEventListener('click', ouvrir);
+  boutonOuvrir.addEventListener('click', ouvrir);
   // Le bouton "✕ Fermer" du pied de panneau existe déjà (constructeur/app.js lui attache un
   // simple message d'information) : ce second écouteur referme en plus réellement l'atelier,
   // puisqu'ici — à la différence de l'outil autonome — "fermer" veut vraiment dire quelque chose.
