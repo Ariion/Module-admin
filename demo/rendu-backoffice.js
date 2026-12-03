@@ -183,58 +183,179 @@
     ouvrirPanier();
   }
 
+  // Déclinaisons + quantité + "ajouter au panier" (ou "épuisé") : partagé entre la carte de la
+  // grille et la fiche produit détaillée, pour ne pas dupliquer la logique d'achat elle-même.
+  function construireElementsAchat(p) {
+    const elements = [];
+    const selectsDeclinaisons = [];
+    if (Array.isArray(p.declinaisons) && p.declinaisons.length) {
+      p.declinaisons.forEach((d) => {
+        const valeurs = (d.valeurs || '').split(',').map((v) => v.trim()).filter(Boolean);
+        if (!valeurs.length) return;
+        const select = el('select', {}, ...valeurs.map((v) => el('option', { value: v }, v)));
+        selectsDeclinaisons.push({ nom: d.nom, select });
+        elements.push(el('div', { class: 'carte__declinaison' }, el('label', {}, d.nom), select));
+      });
+    }
+    const stockSuivi = Number.isFinite(p.stock);
+    const enStock = !stockSuivi || p.stock > 0;
+    if (enStock) {
+      const champQuantite = el('input', { type: 'number', class: 'carte__quantite', value: '1', min: '1' });
+      const boutonAjouter = el('button', { type: 'button', class: 'carte__ajouter' }, 'Ajouter au panier');
+      boutonAjouter.addEventListener('click', () => {
+        const quantite = Math.max(1, parseInt(champQuantite.value, 10) || 1);
+        const variante = selectsDeclinaisons.map((s) => s.nom + ' : ' + s.select.value).join(', ');
+        ajouterAuPanier(p, quantite, variante);
+      });
+      elements.push(el('div', { class: 'carte__ajout-ligne' }, champQuantite, boutonAjouter));
+      if (stockSuivi && p.stock <= 5) elements.push(el('p', { class: 'carte__stock-bas' }, 'Plus que ' + p.stock + ' en stock'));
+    } else {
+      elements.push(el('p', { class: 'carte__epuise' }, 'Épuisé'));
+    }
+    return elements;
+  }
+
+  // Réutilisée par la grille d'accueil ET par "Vous aimerez aussi" sur la fiche produit : image et
+  // titre mènent à la fiche (index.html?produit=<id>), le corps "ajouter au panier" reste local à
+  // la carte pour ne pas imbriquer de bouton dans un lien.
+  function construireCarteProduit(p) {
+    const lien = 'index.html?produit=' + encodeURIComponent(p.id);
+    const corps = [];
+    if (p.nouveaute) corps.push(el('span', { class: 'carte__badge' }, 'Nouveau'));
+    corps.push(el('a', { href: lien, class: 'carte__lien-titre' }, el('h3', {}, p.nom)));
+    corps.push(el('p', {}, p.descriptionCourte || ''));
+    const prix = Number(p.prix) || 0;
+    const prixBarre = Number(p.prixBarre) || 0;
+    const ligneDePrix = el('p', { class: 'carte__prix' });
+    if (prixBarre > prix) ligneDePrix.appendChild(el('span', { class: 'carte__prix-barre' }, prixBarre.toFixed(2) + ' €'));
+    ligneDePrix.appendChild(document.createTextNode(prix.toFixed(2) + ' €'));
+    corps.push(ligneDePrix);
+
+    return el('article', { class: 'carte' },
+      el('a', { href: lien, class: 'carte__lien-image' }, el('img', { src: (p.images && p.images[0]) || '', alt: p.nom })),
+      el('div', { class: 'carte__corps' }, ...corps),
+      el('div', { class: 'carte__pied' }, ...construireElementsAchat(p)));
+  }
   function genererGrilleProduits() {
     if (!grilleProduits || !Array.isArray(state.produits)) return;
     const produitsActifs = state.produits.filter((p) => !p.supprime && p.statut === 'actif');
     if (!produitsActifs.length) return;
     grilleProduits.innerHTML = '';
-    produitsActifs.forEach((p) => {
-      const corps = [];
-      if (p.nouveaute) corps.push(el('span', { class: 'carte__badge' }, 'Nouveau'));
-      corps.push(el('h3', {}, p.nom));
-      corps.push(el('p', {}, p.descriptionCourte || ''));
-      const prix = Number(p.prix) || 0;
-      const prixBarre = Number(p.prixBarre) || 0;
-      const ligneDePrix = el('p', { class: 'carte__prix' });
-      if (prixBarre > prix) ligneDePrix.appendChild(el('span', { class: 'carte__prix-barre' }, prixBarre.toFixed(2) + ' €'));
-      ligneDePrix.appendChild(document.createTextNode(prix.toFixed(2) + ' €'));
-      corps.push(ligneDePrix);
-
-      const stockSuivi = Number.isFinite(p.stock);
-      const enStock = !stockSuivi || p.stock > 0;
-      const pied = [];
-      const selectsDeclinaisons = [];
-      if (Array.isArray(p.declinaisons) && p.declinaisons.length) {
-        p.declinaisons.forEach((d) => {
-          const valeurs = (d.valeurs || '').split(',').map((v) => v.trim()).filter(Boolean);
-          if (!valeurs.length) return;
-          const select = el('select', {}, ...valeurs.map((v) => el('option', { value: v }, v)));
-          selectsDeclinaisons.push({ nom: d.nom, select });
-          pied.push(el('div', { class: 'carte__declinaison' }, el('label', {}, d.nom), select));
-        });
-      }
-
-      if (enStock) {
-        const champQuantite = el('input', { type: 'number', class: 'carte__quantite', value: '1', min: '1' });
-        const boutonAjouter = el('button', { type: 'button', class: 'carte__ajouter' }, 'Ajouter au panier');
-        boutonAjouter.addEventListener('click', () => {
-          const quantite = Math.max(1, parseInt(champQuantite.value, 10) || 1);
-          const variante = selectsDeclinaisons.map((s) => s.nom + ' : ' + s.select.value).join(', ');
-          ajouterAuPanier(p, quantite, variante);
-        });
-        pied.push(el('div', { class: 'carte__ajout-ligne' }, champQuantite, boutonAjouter));
-        if (stockSuivi && p.stock <= 5) pied.push(el('p', { class: 'carte__stock-bas' }, 'Plus que ' + p.stock + ' en stock'));
-      } else {
-        pied.push(el('p', { class: 'carte__epuise' }, 'Épuisé'));
-      }
-
-      grilleProduits.appendChild(el('article', { class: 'carte' },
-        el('img', { src: (p.images && p.images[0]) || '', alt: p.nom }),
-        el('div', { class: 'carte__corps' }, ...corps),
-        el('div', { class: 'carte__pied' }, ...pied)));
-    });
+    produitsActifs.forEach((p) => grilleProduits.appendChild(construireCarteProduit(p)));
   }
   genererGrilleProduits();
+
+  // -------------------------------------------------- fiche produit détaillée (?produit=<id>)
+  const idProduitDemande = new URLSearchParams(location.search).get('produit');
+  if (idProduitDemande && Array.isArray(state.produits)) {
+    const produit = state.produits.find((p) => p.id === idProduitDemande && !p.supprime && p.statut === 'actif');
+    const sectionProduit = document.getElementById('produit-detail-backoffice');
+    if (produit && sectionProduit) {
+      document.getElementById('produit-detail-titre').textContent = produit.nom;
+      document.getElementById('produit-detail-description').innerHTML = produit.descriptionLongue || produit.descriptionCourte || '';
+
+      const images = Array.isArray(produit.images) && produit.images.length ? produit.images : [''];
+      const imagePrincipale = document.getElementById('produit-detail-image-principale');
+      const miniatures = document.getElementById('produit-detail-miniatures');
+      imagePrincipale.src = images[0];
+      imagePrincipale.alt = produit.nom;
+      miniatures.innerHTML = '';
+      if (images.length > 1) {
+        images.forEach((src, i) => {
+          const miniature = el('img', { src, alt: '', class: i === 0 ? 'actif' : '' });
+          miniature.addEventListener('click', () => {
+            imagePrincipale.src = src;
+            miniatures.querySelectorAll('img').forEach((im) => im.classList.remove('actif'));
+            miniature.classList.add('actif');
+          });
+          miniatures.appendChild(miniature);
+        });
+      }
+
+      const prix = Number(produit.prix) || 0;
+      const prixBarre = Number(produit.prixBarre) || 0;
+      const lignePrix = document.getElementById('produit-detail-prix');
+      lignePrix.innerHTML = '';
+      if (prixBarre > prix) lignePrix.appendChild(el('span', { class: 'carte__prix-barre' }, prixBarre.toFixed(2) + ' €'));
+      lignePrix.appendChild(document.createTextNode(prix.toFixed(2) + ' €'));
+
+      const avisApprouves = (produit.avis || []).filter((a) => a.approuve);
+      const noteZone = document.getElementById('produit-detail-note');
+      if (avisApprouves.length) {
+        const moyenne = avisApprouves.reduce((s, a) => s + (Number(a.note) || 0), 0) / avisApprouves.length;
+        const arrondie = Math.round(moyenne);
+        noteZone.innerHTML = '';
+        noteZone.appendChild(document.createTextNode('★'.repeat(arrondie) + '☆'.repeat(5 - arrondie)));
+        noteZone.appendChild(el('span', { class: 'nb-avis' }, moyenne.toFixed(1) + ' · ' + avisApprouves.length + ' avis'));
+        noteZone.hidden = false;
+      }
+
+      const achat = document.getElementById('produit-detail-achat');
+      achat.innerHTML = '';
+      construireElementsAchat(produit).forEach((elAchat) => achat.appendChild(elAchat));
+
+      const listeAvis = document.getElementById('produit-detail-avis-liste');
+      listeAvis.innerHTML = '';
+      if (!avisApprouves.length) {
+        listeAvis.appendChild(el('p', { class: 'avis-vide' }, 'Aucun avis pour le moment : soyez le premier à donner votre avis !'));
+      } else {
+        avisApprouves.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).forEach((a) => {
+          const note = Math.max(1, Math.min(5, Number(a.note) || 5));
+          listeAvis.appendChild(el('div', { class: 'avis-carte' },
+            el('div', { class: 'avis-carte__entete' },
+              el('span', { class: 'avis-carte__nom' }, a.nom || 'Anonyme'),
+              el('span', { class: 'avis-carte__etoiles' }, '★'.repeat(note) + '☆'.repeat(5 - note))),
+            el('p', { class: 'avis-carte__texte' }, a.texte),
+            el('div', { class: 'avis-carte__date' }, new Date(a.date).toLocaleDateString('fr-FR'))));
+        });
+      }
+
+      const produitsLies = state.produits.filter((p) => p.id !== produit.id && !p.supprime && p.statut === 'actif' && p.categorieId === produit.categorieId).slice(0, 3);
+      const grilleLies = document.getElementById('grille-produits-lies');
+      const sectionLies = document.getElementById('produits-lies-section');
+      if (produitsLies.length && grilleLies && sectionLies) {
+        grilleLies.innerHTML = '';
+        produitsLies.forEach((p) => grilleLies.appendChild(construireCarteProduit(p)));
+        sectionLies.hidden = false;
+      }
+
+      const retourProduit = document.getElementById('produit-detail-retour');
+      if (retourProduit) retourProduit.href = conserverLangue('index.html');
+
+      sectionProduit.style.display = 'block';
+      document.title = produit.metaTitre || produit.nom;
+      if (produit.metaDescription || produit.descriptionCourte) {
+        let meta = document.querySelector('meta[name="description"]');
+        if (!meta) { meta = el('meta', { name: 'description' }); document.head.appendChild(meta); }
+        meta.setAttribute('content', produit.metaDescription || produit.descriptionCourte);
+      }
+    }
+  }
+
+  // Formulaire "laisser un avis" : écrit dans backoffice:etat comme les messages/commandes (relu
+  // fraîchement au moment d'envoyer), en attente de modération (approuve: false) avant publication.
+  const formulaireAvis = document.getElementById('formulaire-avis');
+  if (formulaireAvis && idProduitDemande) {
+    formulaireAvis.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nom = formulaireAvis.nom.value.trim();
+      const note = Number(formulaireAvis.note.value) || 5;
+      const texte = formulaireAvis.texte.value.trim();
+      if (!nom || !texte) return;
+      let etatActuel;
+      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      if (!Array.isArray(etatActuel.produits)) etatActuel.produits = [];
+      const produitCible = etatActuel.produits.find((p) => p.id === idProduitDemande);
+      if (produitCible) {
+        if (!Array.isArray(produitCible.avis)) produitCible.avis = [];
+        produitCible.avis.push({ id: idVisiteur('avis'), nom, note, texte, date: Date.now(), approuve: false });
+        try { localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel)); } catch (err) { /* stockage indisponible */ }
+      }
+      formulaireAvis.reset();
+      const confirmation = document.getElementById('avis-confirmation');
+      if (confirmation) confirmation.hidden = false;
+    });
+  }
 
   function rendreLignesPanier() {
     const panier = chargerPanier();
@@ -664,7 +785,7 @@
     });
     (state.produits || []).forEach((p) => {
       if (!p.supprime && p.statut === 'actif') {
-        index.push({ type: 'Produit', titre: p.nom, extrait: p.descriptionCourte || '', href: 'index.html#pains' });
+        index.push({ type: 'Produit', titre: p.nom, extrait: p.descriptionCourte || '', href: 'index.html?produit=' + encodeURIComponent(p.id) });
       }
     });
     (state.portfolio || []).forEach((p) => {

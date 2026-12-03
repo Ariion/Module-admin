@@ -56,11 +56,13 @@
   .grille{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
   @media (max-width:760px){.grille{grid-template-columns:1fr}}
   .carte{border:1px solid var(--trait);border-radius:16px;overflow:hidden;background:var(--surface);display:block;color:inherit;text-decoration:none;box-shadow:var(--ombre-carte);transition:box-shadow .22s,transform .22s,border-color .22s}
-  a.carte:hover{box-shadow:var(--ombre-carte-hover);transform:translateY(-3px);border-color:transparent}
+  a.carte:hover,.carte:has(.carte__lien-image:hover),.carte:has(.carte__lien-titre:hover){box-shadow:var(--ombre-carte-hover);transform:translateY(-3px);border-color:transparent}
   .carte img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transition:transform .35s}
-  a.carte:hover img{transform:scale(1.035)}
+  a.carte:hover img,.carte__lien-image:hover img{transform:scale(1.035)}
+  .carte__lien-image{display:block;color:inherit;text-decoration:none}
   .carte__corps{padding:18px 20px}
   .carte h3{font-family:var(--police-titre);font-weight:600;margin:0 0 7px;font-size:1.1rem;letter-spacing:-.005em}
+  .carte__lien-titre{text-decoration:none;color:inherit;display:block}
   .carte p{margin:0;color:var(--doux);font-size:.9rem}
   footer{border-top:1px solid var(--trait);margin-top:70px;padding:48px 28px 30px;text-align:center;color:var(--doux);font-size:.85rem}
   .formulaire-contact{max-width:520px;margin-top:22px;display:flex;flex-direction:column;gap:12px}
@@ -114,6 +116,34 @@
   .lien-retour{color:var(--doux);text-decoration:none;font-size:.88rem}
   .lien-retour:hover{color:var(--accent)}
   #article-detail-meta{font-size:.84rem}
+  #produit-detail-backoffice{display:none}
+  .produit-detail{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+  @media (max-width:760px){.produit-detail{grid-template-columns:1fr}}
+  .produit-detail__galerie img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:18px;box-shadow:var(--ombre-carte);display:block}
+  .produit-detail__miniatures{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .produit-detail__miniatures img{width:64px;height:64px;object-fit:cover;border-radius:9px;cursor:pointer;opacity:.6;transition:opacity .15s;border:2px solid transparent;display:block}
+  .produit-detail__miniatures img.actif{opacity:1;border-color:var(--accent)}
+  .produit-detail__titre{font-family:var(--police-titre);font-weight:600;font-size:clamp(1.7rem,3vw,2.2rem);margin:0 0 10px;letter-spacing:-.01em}
+  .produit-detail__note{color:var(--accent);margin:0 0 14px;font-size:.92rem;letter-spacing:1px}
+  .produit-detail__note .nb-avis{color:var(--doux);letter-spacing:normal;margin-left:6px;font-size:.86rem}
+  .produit-detail__prix{font-size:1.6rem;font-weight:700;margin:0 0 24px}
+  .produit-detail__prix .carte__prix-barre{font-size:1.05rem;margin-right:8px}
+  .produit-detail__achat{display:flex;flex-direction:column;gap:12px;max-width:360px;margin-bottom:8px}
+  .produit-detail__description{color:var(--doux);margin-top:30px;line-height:1.75;padding-top:26px;border-top:1px solid var(--trait)}
+  .produit-detail__description p{margin:0 0 1em}
+  .produit-detail__avis-section,.produit-detail__lies{max-width:1080px;margin:76px auto 0;padding:0 28px}
+  .avis-carte{background:var(--surface);border:1px solid var(--trait);border-radius:14px;padding:20px 22px;margin-bottom:14px;box-shadow:var(--ombre-carte)}
+  .avis-carte__entete{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .avis-carte__etoiles{color:var(--accent);letter-spacing:2px}
+  .avis-carte__nom{font-weight:700;font-size:.92rem}
+  .avis-carte__date{color:var(--doux);font-size:.8rem}
+  .avis-carte__texte{margin:10px 0 0;color:var(--encre)}
+  .avis-vide{color:var(--doux);margin-bottom:10px}
+  .formulaire-avis{max-width:520px;margin-top:28px;display:flex;flex-direction:column;gap:12px}
+  .formulaire-avis h3{font-family:var(--police-titre);font-size:1.1rem;margin:0}
+  .formulaire-avis input,.formulaire-avis textarea,.formulaire-avis select{font:inherit;padding:12px 14px;border:1px solid var(--trait);border-radius:8px;background:var(--surface);color:var(--encre)}
+  .formulaire-avis textarea{min-height:90px;resize:vertical}
+  .formulaire-avis button{align-self:flex-start;border:0;cursor:pointer}
   #portfolio-backoffice{display:none}
   .grille-portfolio{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
   @media (max-width:760px){.grille-portfolio{grid-template-columns:1fr}}
@@ -307,6 +337,47 @@
         <p data-edit="text">Graines de tournesol, lin et sésame. 4,80 €</p>
       </div>
     </article>
+  </div>
+</section>
+
+<section id="produit-detail-backoffice">
+  <p><a href="index.html" class="lien-retour" id="produit-detail-retour">← Retour</a></p>
+  <div class="produit-detail">
+    <div class="produit-detail__galerie">
+      <img id="produit-detail-image-principale" alt="">
+      <div class="produit-detail__miniatures" id="produit-detail-miniatures"></div>
+    </div>
+    <div>
+      <h1 class="produit-detail__titre" id="produit-detail-titre"></h1>
+      <p class="produit-detail__note" id="produit-detail-note" hidden></p>
+      <p class="produit-detail__prix" id="produit-detail-prix"></p>
+      <div class="produit-detail__achat" id="produit-detail-achat"></div>
+      <div class="produit-detail__description" id="produit-detail-description"></div>
+    </div>
+  </div>
+
+  <div class="produit-detail__avis-section">
+    <h2 class="section__titre">Avis clients</h2>
+    <div id="produit-detail-avis-liste"></div>
+    <form id="formulaire-avis" class="formulaire-avis">
+      <h3>Laisser un avis</h3>
+      <input type="text" name="nom" placeholder="Votre nom" required>
+      <select name="note" required>
+        <option value="5">★★★★★ — Excellent</option>
+        <option value="4">★★★★☆ — Très bien</option>
+        <option value="3">★★★☆☆ — Correct</option>
+        <option value="2">★★☆☆☆ — Décevant</option>
+        <option value="1">★☆☆☆☆ — Mauvais</option>
+      </select>
+      <textarea name="texte" placeholder="Votre avis sur ce produit" required></textarea>
+      <button type="submit" class="bouton">Envoyer mon avis</button>
+      <p class="formulaire-contact__confirmation" id="avis-confirmation" hidden>✓ Merci ! Votre avis sera visible après validation.</p>
+    </form>
+  </div>
+
+  <div class="produit-detail__lies" id="produits-lies-section" hidden>
+    <h2 class="section__titre">Vous aimerez aussi</h2>
+    <div class="grille" id="grille-produits-lies"></div>
   </div>
 </section>
 

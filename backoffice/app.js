@@ -286,10 +286,31 @@
         {
           id: idProduitPain, nom: 'Pain de campagne', sku: 'PAIN-CAMP-500', prix: 4.2, prixBarre: '',
           descriptionCourte: 'Levain naturel, 24h de fermentation.', descriptionLongue: 'Notre pain de campagne est pétri à la main et cuit au feu de bois, pour une croûte croustillante et une mie alvéolée.',
-          images: ['https://images.unsplash.com/photo-1549931319-a545319b2e58?w=400&q=80'],
+          images: ['https://images.unsplash.com/photo-1549931319-a545319b2e58?w=400&q=80', 'https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=800&q=80'],
           stock: 24, statut: 'actif', categorieId: idCatProduitBois,
           avecDeclinaisons: true, declinaisons: [{ id: uid(), nom: 'Poids', valeurs: '500g, 1kg' }],
+          avis: [
+            { id: uid(), nom: 'Marie D.', note: 5, texte: 'Un vrai goût de levain, comme chez ma grand-mère. Je recommande !', date: Date.now() - 5 * 86400000, approuve: true },
+            { id: uid(), nom: 'Julien R.', note: 4, texte: 'Très bon pain, un peu dense à mon goût mais excellent.', date: Date.now() - 2 * 86400000, approuve: true },
+          ],
           supprime: false, dateSuppression: null, dateModif: Date.now() - 50000,
+        },
+        {
+          id: uid(), nom: 'Baguette tradition', sku: 'PAIN-BAG-TRAD', prix: 1.3, prixBarre: '',
+          descriptionCourte: 'Croustillante dehors, alvéolée dedans.', descriptionLongue: 'Notre baguette tradition est façonnée à la main et cuite plusieurs fois par jour, pour être toujours proposée bien fraîche.',
+          images: ['https://images.unsplash.com/photo-1608198093002-ad4e005484ec?w=800&q=80'],
+          stock: 60, statut: 'actif', categorieId: idCatProduitBois,
+          avecDeclinaisons: false, declinaisons: [], avis: [],
+          supprime: false, dateSuppression: null, dateModif: Date.now() - 40000,
+        },
+        {
+          id: uid(), nom: 'Pain aux céréales', sku: 'PAIN-CER-500', prix: 4.8, prixBarre: '',
+          descriptionCourte: 'Graines de tournesol, lin et sésame.', descriptionLongue: 'Un pain complet, riche en graines, pour un petit-déjeuner ou des tartines salées pleines de caractère.',
+          images: ['https://images.unsplash.com/photo-1586444248902-2f64eddc13df?w=801&q=80'],
+          stock: 18, statut: 'actif', categorieId: idCatProduitBois,
+          avecDeclinaisons: false, declinaisons: [],
+          avis: [{ id: uid(), nom: 'Sophie L.', note: 5, texte: 'Mon préféré, parfait avec du fromage.', date: Date.now() - 86400000, approuve: true }],
+          supprime: false, dateSuppression: null, dateModif: Date.now() - 30000,
         },
         {
           id: idProduitCroissant, nom: 'Croissant pur beurre', sku: 'VIEN-CROIS', prix: 1.3, prixBarre: '',
@@ -297,6 +318,8 @@
           images: ['https://images.unsplash.com/photo-1586444248902-2f64eddc13df?w=400&q=80'],
           stock: 40, statut: 'actif', categorieId: idCatProduitCuir,
           avecDeclinaisons: false, declinaisons: [],
+          avis: [{ id: uid(), nom: 'Thomas G.', note: 5, texte: "Les meilleurs croissants du quartier, sans hésiter.", date: Date.now() - 3 * 86400000, approuve: true },
+            { id: uid(), nom: 'Visiteur', note: 3, texte: 'Bons mais un peu chers.', date: Date.now() - 3600000, approuve: false }],
           supprime: false, dateSuppression: null, dateModif: Date.now() - 20000,
         },
       ],
@@ -1292,7 +1315,7 @@
   }
 
   function creerProduit() {
-    const produit = { id: uid(), nom: 'Nouveau produit', sku: '', prix: 0, prixBarre: '', descriptionCourte: '', descriptionLongue: '', images: [], stock: 0, statut: 'inactif', categorieId: state.categoriesProduits[0] ? state.categoriesProduits[0].id : null, nouveaute: false, avecDeclinaisons: false, declinaisons: [], metaTitre: '', metaDescription: '', supprime: false, dateSuppression: null, dateModif: Date.now() };
+    const produit = { id: uid(), nom: 'Nouveau produit', sku: '', prix: 0, prixBarre: '', descriptionCourte: '', descriptionLongue: '', images: [], stock: 0, statut: 'inactif', categorieId: state.categoriesProduits[0] ? state.categoriesProduits[0].id : null, nouveaute: false, avecDeclinaisons: false, declinaisons: [], avis: [], metaTitre: '', metaDescription: '', supprime: false, dateSuppression: null, dateModif: Date.now() };
     state.produits.push(produit);
     marquerModifie();
     allerA('produits-edition', { id: produit.id });
@@ -1330,8 +1353,8 @@
       el('button', { class: 'bouton-principal', onclick: () => { flusherSauvegarde(); toast('✓ Produit enregistré'); } }, 'Enregistrer')));
 
     const mise = el('div', { class: 'mise-en-page-edition' });
-    const onglets = ['essentiel', 'declinaisons', 'prix', 'seo'];
-    const libellesOnglets = { essentiel: 'Essentiel', declinaisons: 'Déclinaisons', prix: 'Prix', seo: 'Référencement (SEO)' };
+    const onglets = ['essentiel', 'declinaisons', 'prix', 'avis', 'seo'];
+    const libellesOnglets = { essentiel: 'Essentiel', declinaisons: 'Déclinaisons', prix: 'Prix', avis: 'Avis clients', seo: 'Référencement (SEO)' };
     const ongletsDiv = el('div', { class: 'onglets-form' });
     onglets.forEach((o) => ongletsDiv.appendChild(el('button', { class: ongletProduitActif === o ? 'actif' : '', onclick: () => { ongletProduitActif = o; rafraichirContenu(); } }, libellesOnglets[o])));
 
@@ -1369,6 +1392,8 @@
         champNombre('Prix barré (€, optionnel)', produit.prixBarre, (v) => { produit.prixBarre = v; maj(); majApercuPrix(); })));
       majApercuPrix();
       panneau.appendChild(infoPrix);
+    } else if (ongletProduitActif === 'avis') {
+      rendreOngletAvisProduit(panneau, produit, maj);
     } else {
       rendreOngletSEO(panneau, {
         titre: produit.nom, url: '/produits/' + slugify(produit.nom), metaTitre: produit.metaTitre, metaDescription: produit.metaDescription,
@@ -1394,6 +1419,47 @@
     lateral.appendChild(widgetCat);
     mise.appendChild(lateral);
     c.appendChild(mise);
+  }
+
+  // Avis clients : déposés depuis la fiche produit du site public, en attente de modération avant
+  // d'être affichés publiquement (comme un commentaire de blog classique).
+  function rendreOngletAvisProduit(panneau, produit, maj) {
+    if (!Array.isArray(produit.avis)) produit.avis = [];
+    const enAttente = produit.avis.filter((a) => !a.approuve);
+    const approuves = produit.avis.filter((a) => a.approuve);
+
+    function ligneAvis(avis, actions) {
+      const note = Math.max(1, Math.min(5, Number(avis.note) || 5));
+      return el('div', { class: 'widget-lateral', style: { marginBottom: '10px' } },
+        el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' } },
+          el('strong', {}, avis.nom || 'Anonyme'),
+          el('span', { style: { color: 'var(--accent)' } }, '★'.repeat(note) + '☆'.repeat(5 - note))),
+        el('p', { style: { margin: '6px 0', color: 'var(--texte-discret)' } }, avis.texte),
+        el('div', { class: 'champ-aide-texte' }, formaterDate(avis.date)),
+        el('div', { class: 'actions-ligne', style: { marginTop: '8px' } }, ...actions));
+    }
+
+    if (!produit.avis.length) {
+      panneau.appendChild(champAide('Aucun avis pour ce produit pour le moment. Les visiteurs peuvent en laisser un depuis sa fiche sur le site public.'));
+      return;
+    }
+    if (enAttente.length) {
+      panneau.appendChild(el('h3', { style: { fontSize: '.95rem', margin: '0 0 10px' } }, 'En attente de modération (' + enAttente.length + ')'));
+      enAttente.forEach((avis) => {
+        panneau.appendChild(ligneAvis(avis, [
+          el('a', { href: '#', onclick: (e) => { e.preventDefault(); avis.approuve = true; maj(); rafraichirContenu(); } }, '✓ Publier'),
+          el('button', { class: 'suppr', onclick: () => { produit.avis = produit.avis.filter((a) => a.id !== avis.id); maj(); rafraichirContenu(); } }, 'Supprimer'),
+        ]));
+      });
+    }
+    if (approuves.length) {
+      panneau.appendChild(el('h3', { style: { fontSize: '.95rem', margin: '18px 0 10px' } }, 'Publiés sur le site (' + approuves.length + ')'));
+      approuves.forEach((avis) => {
+        panneau.appendChild(ligneAvis(avis, [
+          el('button', { class: 'suppr', onclick: () => { produit.avis = produit.avis.filter((a) => a.id !== avis.id); maj(); rafraichirContenu(); } }, 'Retirer'),
+        ]));
+      });
+    }
   }
 
   // Bloc "galerie d'images" générique : réutilisé par les Produits et le Portfolio (ajout par URL ou depuis la bibliothèque de médias).
@@ -2037,6 +2103,9 @@
     });
     state.articles.filter((a) => !a.supprime && a.statut === 'publie').forEach((a) => {
       urls.push({ loc: base + '/?article=' + encodeURIComponent(a.id), lastmod: new Date(a.dateModif || Date.now()).toISOString().slice(0, 10) });
+    });
+    state.produits.filter((p) => !p.supprime && p.statut === 'actif').forEach((p) => {
+      urls.push({ loc: base + '/?produit=' + encodeURIComponent(p.id), lastmod: new Date(p.dateModif || Date.now()).toISOString().slice(0, 10) });
     });
     const lignes = urls.map((u) => '  <url>\n    <loc>' + echapperXML(u.loc) + '</loc>\n    <lastmod>' + u.lastmod + '</lastmod>\n  </url>').join('\n');
     return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + lignes + '\n</urlset>\n';
