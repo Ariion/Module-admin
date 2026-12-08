@@ -164,6 +164,7 @@
         contenu.appendChild(el('p', {}, el('a', { class: 'bouton', href: pageAffichee.ctaLien || '#' }, pageAffichee.ctaTexte)));
       }
       section.style.display = 'block';
+      section.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     if (pageAffichee.metaTitre) document.title = pageAffichee.metaTitre;
     if (pageAffichee.metaDescription) {
@@ -346,6 +347,7 @@
       if (retourProduit) retourProduit.href = conserverLangue('index.html');
 
       sectionProduit.style.display = 'block';
+      sectionProduit.scrollIntoView({ behavior: 'auto', block: 'start' });
       document.title = produit.metaTitre || produit.nom;
       if (produit.metaDescription || produit.descriptionCourte) {
         let meta = document.querySelector('meta[name="description"]');
@@ -760,6 +762,7 @@
         image.src = article.imageUrl || '';
         contenu.innerHTML = t(article, 'contenu') || '';
         section.style.display = 'block';
+        section.scrollIntoView({ behavior: 'auto', block: 'start' });
         const retour = document.getElementById('article-detail-retour');
         if (retour) retour.href = conserverLangue('index.html');
       }

@@ -42,6 +42,10 @@
     nav#nav-principale{display:none;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:var(--fond);border-bottom:1px solid var(--trait);padding:8px 28px 16px;gap:2px;z-index:50}
     nav#nav-principale.ouvert{display:flex}
     nav#nav-principale a{margin-left:0;padding:10px 0}
+    header{padding:16px 16px}
+    .marque{font-size:1.05rem}
+    .actions-entete{gap:0}
+    .actions-entete button{padding:4px 5px}
   }
   .hero{position:relative;max-width:1080px;margin:14px auto 0;padding:0 28px}
   .hero__photo{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:22px;display:block;box-shadow:var(--ombre-carte)}
@@ -169,7 +173,7 @@
   .recherche-modale.ouverte{display:flex}
   .recherche-modale__boite{background:var(--surface);border-radius:14px;max-width:560px;width:100%;max-height:70vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
   .recherche-modale__entete{display:flex;align-items:center;border-bottom:1px solid var(--trait);padding:4px 6px 4px 16px}
-  .recherche-modale__entete input{flex:1;border:0;background:none;font:inherit;font-size:1.05rem;padding:14px 0;color:var(--encre);outline:none}
+  .recherche-modale__entete input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:1.05rem;padding:14px 0;color:var(--encre);outline:none}
   .recherche-modale__entete button{background:none;border:0;font-size:1.5rem;line-height:1;cursor:pointer;color:var(--doux);padding:6px 10px}
   .recherche-modale__resultats{overflow-y:auto;padding:6px 0}
   .resultat-recherche{display:block;padding:12px 18px;text-decoration:none;color:inherit}
@@ -187,7 +191,7 @@
   .compte-modale__corps{overflow-y:auto;padding:18px 20px 22px}
   .compte-modale__corps p.compte-aide{color:var(--doux);font-size:.86rem;margin:0 0 14px}
   .compte-recherche{display:flex;gap:8px}
-  .compte-recherche input{flex:1;border:1px solid var(--trait);border-radius:999px;padding:10px 16px;font:inherit;font-size:.9rem;background:var(--fond);color:var(--encre)}
+  .compte-recherche input{flex:1;min-width:0;border:1px solid var(--trait);border-radius:999px;padding:10px 16px;font:inherit;font-size:.9rem;background:var(--fond);color:var(--encre)}
   .compte-recherche button{border:0;background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;font-size:.86rem;cursor:pointer;white-space:nowrap}
   .compte-resultat{margin-top:18px}
   .compte-resultat[hidden]{display:none}
@@ -275,7 +279,7 @@
   .popup-bienvenue__code span{font-weight:700;letter-spacing:1px;color:var(--accent);font-size:1.1rem}
   .popup-bienvenue__code button{border:0;background:var(--accent);color:#fff;padding:8px 14px;border-radius:999px;font-weight:600;font-size:.82rem;cursor:pointer}
   .panier-code-promo{display:flex;gap:8px}
-  .panier-code-promo input{flex:1}
+  .panier-code-promo input{flex:1;min-width:0}
   .panier-code-promo button{border:1px solid var(--trait);background:var(--surface);color:var(--encre);border-radius:8px;padding:0 14px;cursor:pointer;font-size:.86rem;font-weight:600}
   .panier-code-promo__message{font-size:.82rem;margin:0}
   .panier-code-promo__message.succes{color:#2f7d4f}
