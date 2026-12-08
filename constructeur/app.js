@@ -2019,7 +2019,8 @@
   function basculerMenu() {
     const existant = document.getElementById('menu-hamburger');
     if (existant) { existant.remove(); return; }
-    const menu = el('div', { id: 'menu-hamburger', class: 'menu-hamburger' },
+    const menu = el('div', { id: 'menu-hamburger', class: 'menu-deroulant-editeur' },
+      el('button', { onclick: () => { window.location.href = '/backoffice/index.html'; } }, '🗂 Back-office'),
       el('button', {
         onclick: () => {
           if (window.confirm('Repartir d’une page vide ? Cette action est annulable (↶).')) {
