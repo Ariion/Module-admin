@@ -231,6 +231,7 @@
         lienPaiementEnLigne: '',
         fraisLivraison: 3.9,
         seuilLivraisonGratuite: 25,
+        panierPosition: 'droite',
         telephoneContact: '+33558123456',
         whatsapp: '33612345678',
         domaine: '',
@@ -2189,7 +2190,12 @@
       el('div', { class: 'champ-inline' },
         champNombre('Frais de livraison (€, 0 = pas de frais de livraison proposés)', state.reglages.fraisLivraison, (v) => { state.reglages.fraisLivraison = v; maj(); }),
         champNombre('Livraison gratuite à partir de (€)', state.reglages.seuilLivraisonGratuite, (v) => { state.reglages.seuilLivraisonGratuite = v; maj(); })),
-      champAide('Si des frais sont renseignés, ils s’ajoutent au total de la commande au-dessous du seuil de gratuité — sinon la livraison apparaît offerte.')));
+      champAide('Si des frais sont renseignés, ils s’ajoutent au total de la commande au-dessous du seuil de gratuité — sinon la livraison apparaît offerte.'),
+      champSelect('Position du panier', [
+        { label: 'Tiroir à droite (par défaut)', valeur: 'droite' },
+        { label: 'Tiroir à gauche', valeur: 'gauche' },
+        { label: 'Page entière', valeur: 'pleine' },
+      ], state.reglages.panierPosition || 'droite', (v) => { state.reglages.panierPosition = v; maj(); })));
 
     c.appendChild(el('div', { class: 'carte' }, el('h2', {}, 'Langues'),
       champSelect('Langue secondaire', [

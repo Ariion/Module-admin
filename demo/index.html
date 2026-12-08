@@ -218,8 +218,14 @@
 
   .panier-overlay{position:fixed;inset:0;background:rgba(10,9,7,.45);display:none;z-index:300}
   .panier-overlay.ouvert{display:block}
-  .panier-tiroir{position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);background:var(--surface);z-index:301;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
-  .panier-tiroir.ouvert{transform:translateX(0)}
+  .panier-tiroir{position:fixed;top:0;bottom:0;width:min(420px,92vw);background:var(--surface);z-index:301;display:flex;flex-direction:column;transition:transform .25s ease;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+  .panier-tiroir--droite{right:0;transform:translateX(100%)}
+  .panier-tiroir--droite.ouvert{transform:translateX(0)}
+  .panier-tiroir--gauche{left:0;box-shadow:10px 0 40px rgba(0,0,0,.2);transform:translateX(-100%)}
+  .panier-tiroir--gauche.ouvert{transform:translateX(0)}
+  .panier-tiroir--pleine{left:0;right:0;width:100%;box-shadow:none;align-items:center;transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease}
+  .panier-tiroir--pleine.ouvert{transform:translateY(0);opacity:1;pointer-events:auto}
+  .panier-tiroir--pleine>#panier-vue-liste,.panier-tiroir--pleine>#panier-vue-checkout{width:100%;max-width:640px}
   .panier-tiroir__entete{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--trait)}
   .panier-tiroir__entete h2,.panier-tiroir__entete h3{margin:0;font-size:1.1rem}
   .panier-tiroir__entete button{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--doux);padding:4px 8px}
@@ -539,7 +545,7 @@
 </div>
 
 <div class="panier-overlay" id="panier-overlay"></div>
-<aside class="panier-tiroir" id="panier-tiroir">
+<aside class="panier-tiroir panier-tiroir--droite" id="panier-tiroir">
   <div id="panier-vue-liste">
     <div class="panier-tiroir__entete">
       <h2>Votre panier</h2>

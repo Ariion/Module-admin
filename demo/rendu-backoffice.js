@@ -432,6 +432,14 @@
   const panierVueListe = document.getElementById('panier-vue-liste');
   const panierVueCheckout = document.getElementById('panier-vue-checkout');
 
+  // Position du panier réglable en back-office (Réglages → Commandes en ligne) : tiroir à
+  // droite (défaut), à gauche, ou en page entière pour les boutiques avec beaucoup de lignes.
+  if (panierTiroir) {
+    const positionPanier = (state.reglages && state.reglages.panierPosition) || 'droite';
+    panierTiroir.classList.remove('panier-tiroir--droite', 'panier-tiroir--gauche', 'panier-tiroir--pleine');
+    panierTiroir.classList.add('panier-tiroir--' + (['droite', 'gauche', 'pleine'].includes(positionPanier) ? positionPanier : 'droite'));
+  }
+
   function ouvrirPanier() {
     if (!panierTiroir) return;
     panierTiroir.classList.add('ouvert');
