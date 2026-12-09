@@ -1716,7 +1716,13 @@
       champSelect('', STATUTS_COMMANDE, commande.statut, (v) => { commande.statut = v; maj(); rafraichirContenu(); })));
 
     const widgetClient = el('div', { class: 'widget-lateral' }, el('h3', {}, 'Client'));
-    widgetClient.appendChild(champSelect('', state.clients.map((cl) => ({ valeur: cl.id, label: nomClient(cl) })), commande.clientId, (v) => { commande.clientId = v; maj(); rafraichirContenu(); }));
+    const optionsClients = state.clients.map((cl) => ({ valeur: cl.id, label: nomClient(cl) }));
+    // Le client lié à cette commande a pu être supprimé depuis : sans cette option, le <select>
+    // afficherait silencieusement le premier client de la liste comme sélectionné.
+    if (!optionsClients.some((o) => o.valeur === commande.clientId)) {
+      optionsClients.unshift({ valeur: commande.clientId, label: '⚠ Client supprimé' });
+    }
+    widgetClient.appendChild(champSelect('', optionsClients, commande.clientId, (v) => { commande.clientId = v; maj(); rafraichirContenu(); }));
     if (client) {
       widgetClient.appendChild(el('div', { class: 'champ-aide-texte' }, client.email));
       widgetClient.appendChild(el('a', { href: '#', style: { fontSize: '.84rem' }, onclick: (e) => { e.preventDefault(); allerA('clients-edition', { id: client.id }); } }, 'Voir la fiche client →'));
@@ -1747,6 +1753,12 @@
           celluleProduit = el('span', {}, ligne.nom);
         } else {
           const optionsProduits = state.produits.map((p) => ({ valeur: p.id, label: p.nom }));
+          // Le produit de cette ligne a pu être supprimé définitivement depuis la commande : sans
+          // cette option, le <select> afficherait silencieusement le premier produit du catalogue
+          // comme sélectionné, laissant croire que la commande portait sur un autre article.
+          if (!optionsProduits.some((o) => o.valeur === ligne.produitId)) {
+            optionsProduits.unshift({ valeur: ligne.produitId, label: '⚠ ' + (ligne.nom || 'Produit supprimé') });
+          }
           celluleProduit = selectBrut(optionsProduits, ligne.produitId, (v) => {
             const p = state.produits.find((pp) => pp.id === v);
             ligne.produitId = v;

@@ -218,6 +218,16 @@
         prixUnitaire: Number(produit.prix) || 0, image: (produit.images && produit.images[0]) || '', quantite,
       });
     }
+    // Ne jamais dépasser le stock affiché (toutes variantes confondues, faute de stock par
+    // déclinaison) : un visiteur ne doit pas pouvoir commander plus que ce qui est disponible.
+    if (Number.isFinite(produit.stock)) {
+      const quantiteTotalePourCeProduit = panier.filter((l) => l.produitId === produit.id).reduce((s, l) => s + l.quantite, 0);
+      if (quantiteTotalePourCeProduit > produit.stock) {
+        const ligneCourante = existante || panier[panier.length - 1];
+        ligneCourante.quantite = Math.max(0, ligneCourante.quantite - (quantiteTotalePourCeProduit - produit.stock));
+        if (ligneCourante.quantite === 0) panier.splice(panier.indexOf(ligneCourante), 1);
+      }
+    }
     sauvegarderPanier(panier);
     rendreLignesPanier();
     ouvrirPanier();
@@ -240,10 +250,11 @@
     const stockSuivi = Number.isFinite(p.stock);
     const enStock = !stockSuivi || p.stock > 0;
     if (enStock) {
-      const champQuantite = el('input', { type: 'number', class: 'carte__quantite', value: '1', min: '1' });
+      const champQuantite = el('input', Object.assign({ type: 'number', class: 'carte__quantite', value: '1', min: '1' }, stockSuivi ? { max: String(p.stock) } : {}));
       const boutonAjouter = el('button', { type: 'button', class: 'carte__ajouter' }, 'Ajouter au panier');
       boutonAjouter.addEventListener('click', () => {
-        const quantite = Math.max(1, parseInt(champQuantite.value, 10) || 1);
+        let quantite = Math.max(1, parseInt(champQuantite.value, 10) || 1);
+        if (stockSuivi) quantite = Math.min(quantite, p.stock);
         const variante = selectsDeclinaisons.map((s) => s.nom + ' : ' + s.select.value).join(', ');
         ajouterAuPanier(p, quantite, variante);
       });
@@ -674,12 +685,23 @@
         if (!encoreValide) codePromoApplique = null;
       }
 
-      const lignes = panier.map((l) => ({
+      let lignes = panier.map((l) => ({
         produitId: l.produitId,
         nom: l.nom + (l.variante ? ' (' + l.variante + ')' : ''),
         prixUnitaire: l.prixUnitaire,
         quantite: l.quantite,
       }));
+      // Dernier filet avant d'enregistrer : le stock a pu changer depuis l'ajout au panier (un
+      // autre visiteur a commandé entre-temps, ou le propriétaire du site l'a corrigé) — on ne
+      // valide jamais plus que ce qui est réellement disponible à cet instant.
+      lignes = lignes.map((l) => {
+        const produitActuel = etatActuel.produits.find((p) => p.id === l.produitId);
+        if (produitActuel && Number.isFinite(produitActuel.stock)) {
+          return Object.assign({}, l, { quantite: Math.min(l.quantite, Math.max(0, produitActuel.stock)) });
+        }
+        return l;
+      }).filter((l) => l.quantite > 0);
+      if (!lignes.length) return; // Tout le panier est devenu indisponible entre-temps.
       const sousTotal = sommeLignes(lignes);
       const reduction = calculerReduction(sousTotal);
       if (reduction > 0) {
