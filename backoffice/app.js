@@ -2232,7 +2232,7 @@
         champTextarea('Message', state.reglages.popupMessage, (v) => { state.reglages.popupMessage = v; maj(); }),
         champSelect('Code promo à mettre en avant (optionnel)', [
           { label: 'Aucun', valeur: '' },
-          ...state.codesPromo.filter((p) => p.actif).map((p) => ({ label: p.code, valeur: p.code })),
+          ...state.codesPromo.filter((p) => p.actif && (!p.dateExpiration || p.dateExpiration >= new Date().toISOString().slice(0, 10))).map((p) => ({ label: p.code, valeur: p.code })),
         ], state.reglages.popupCodePromo || '', (v) => { state.reglages.popupCodePromo = v; maj(); }),
         champAide('Affiché une seule fois par visiteur (son navigateur retient qu’il l’a déjà vu).')) : null));
 

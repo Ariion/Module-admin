@@ -609,7 +609,10 @@
 
       const banniereFidelite = document.getElementById('checkout-fidelite');
       if (banniereFidelite && state.reglages && state.reglages.fideliteActive) {
-        const client = Array.isArray(state.clients) && state.clients.find((c) => (c.email || '').toLowerCase() === email.toLowerCase());
+        // Relit l'état à chaud : une commande passée juste avant (même session, même visiteur)
+        // écrit les points gagnés directement dans backoffice:etat sans mettre à jour `state`.
+        const etatFrais = lireEtatBackoffice();
+        const client = Array.isArray(etatFrais.clients) && etatFrais.clients.find((c) => (c.email || '').toLowerCase() === email.toLowerCase());
         const seuil = Number(state.reglages.fideliteSeuil) || 0;
         const valeur = Number(state.reglages.fideliteValeur) || 0;
         const points = client ? (client.pointsFidelite || 0) : 0;
@@ -701,7 +704,17 @@
         }
         return l;
       }).filter((l) => l.quantite > 0);
-      if (!lignes.length) return; // Tout le panier est devenu indisponible entre-temps.
+      if (!lignes.length) {
+        // Tout le panier est devenu indisponible entre-temps (stock épuisé par un autre
+        // visiteur, ou corrigé par le propriétaire du site) : prévenir plutôt que de se taire.
+        const confirmationVide = document.getElementById('checkout-confirmation');
+        if (confirmationVide) {
+          confirmationVide.hidden = false;
+          confirmationVide.className = 'formulaire-contact__confirmation erreur';
+          confirmationVide.textContent = '✗ Désolé, ces articles viennent d’être épuisés. Veuillez ajuster votre panier.';
+        }
+        return;
+      }
       const sousTotal = sommeLignes(lignes);
       const reduction = calculerReduction(sousTotal);
       if (reduction > 0) {
@@ -760,6 +773,7 @@
       if (boutonValider) boutonValider.disabled = true;
       if (confirmation) {
         confirmation.hidden = false;
+        confirmation.className = 'formulaire-contact__confirmation';
         confirmation.textContent = '✓ Commande ' + numero + ' enregistrée ! Vous serez recontacté pour la confirmation et le règlement.';
       }
       setTimeout(() => {
@@ -1152,8 +1166,9 @@
       if (titreEl) titreEl.textContent = state.reglages.popupTitre || '';
       if (messageEl) messageEl.textContent = state.reglages.popupMessage || '';
       const zoneCode = document.getElementById('popup-bienvenue-code-zone');
+      const aujourdHuiPopup = new Date().toISOString().slice(0, 10);
       const codePromoVedette = state.reglages.popupCodePromo && Array.isArray(state.codesPromo) &&
-        state.codesPromo.find((p) => p.code === state.reglages.popupCodePromo && p.actif);
+        state.codesPromo.find((p) => p.code === state.reglages.popupCodePromo && p.actif && (!p.dateExpiration || p.dateExpiration >= aujourdHuiPopup));
       if (codePromoVedette && zoneCode) {
         document.getElementById('popup-bienvenue-code').textContent = codePromoVedette.code;
         zoneCode.hidden = false;
