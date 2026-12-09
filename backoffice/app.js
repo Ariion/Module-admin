@@ -68,6 +68,11 @@
           const url = window.prompt('Adresse du lien :', 'https://');
           if (!url) return;
           document.execCommand(cfg.commande, false, url);
+          // Un lien direct vers une data: URI (ex. un PDF copié depuis Médias) n'ouvre rien au clic :
+          // les navigateurs bloquent la navigation vers une data: URI sans l'attribut download.
+          if (url.startsWith('data:')) {
+            zone.querySelectorAll('a[href]').forEach((a) => { if (a.href === url || a.getAttribute('href') === url) a.setAttribute('download', ''); });
+          }
         } else {
           document.execCommand(cfg.commande, false, cfg.valeur || null);
         }
@@ -686,9 +691,13 @@
   // -------------------------------------------------- corbeille (soft-delete) : Pages/Articles/Produits, comme WordPress
   let vueCorbeille = { pages: false, articles: false, produits: false, evenements: false, portfolio: false };
   function rendreFiltreCorbeille(c, cle, nbActifs, nbCorbeille) {
+    // Bascule entre "Tous" et "Corbeille" avec une sélection active : les deux vues attachent des
+    // actions différentes (mettre à la corbeille vs. restaurer/supprimer définitivement) aux mêmes
+    // id sélectionnés. Sans vider la sélection ici, "Supprimer définitivement" pourrait s'appliquer
+    // à des éléments sélectionnés dans l'autre vue, qui n'ont jamais été mis à la corbeille.
     c.appendChild(el('div', { class: 'filtre-corbeille' },
-      el('button', { class: vueCorbeille[cle] ? '' : 'actif', onclick: () => { vueCorbeille[cle] = false; rafraichirContenu(); } }, 'Tous (' + nbActifs + ')'),
-      el('button', { class: vueCorbeille[cle] ? 'actif' : '', onclick: () => { vueCorbeille[cle] = true; rafraichirContenu(); } }, '🗑 Corbeille (' + nbCorbeille + ')')));
+      el('button', { class: vueCorbeille[cle] ? '' : 'actif', onclick: () => { vueCorbeille[cle] = false; selectionStock[cle].clear(); rafraichirContenu(); } }, 'Tous (' + nbActifs + ')'),
+      el('button', { class: vueCorbeille[cle] ? 'actif' : '', onclick: () => { vueCorbeille[cle] = true; selectionStock[cle].clear(); rafraichirContenu(); } }, '🗑 Corbeille (' + nbCorbeille + ')')));
   }
 
   // -------------------------------------------------- PAGES
@@ -2314,7 +2323,10 @@
         let donnees;
         try { donnees = JSON.parse(lecteur.result); } catch (e) { toast('✗ Fichier invalide'); return; }
         if (!window.confirm('Importer ce fichier remplacera toutes les données actuelles (pages, articles, produits, commandes, clients…). Continuer ?')) return;
-        Object.assign(state, donnees);
+        // Repart d'un état par défaut avant d'appliquer les données importées : un export plus
+        // ancien, dépourvu d'une clé ajoutée depuis (medias, messages, codesPromo...), ne doit pas
+        // laisser cette clé à son ancienne valeur dans `state` — l'import doit vraiment tout remplacer.
+        Object.assign(state, etatInitial(), donnees);
         marquerModifie();
         flusherSauvegarde();
         toast('✓ Données importées');

@@ -238,7 +238,11 @@
   function construireElementsAchat(p) {
     const elements = [];
     const selectsDeclinaisons = [];
-    if (Array.isArray(p.declinaisons) && p.declinaisons.length) {
+    // Respecte le choix « Produit simple / avec déclinaisons » du back-office : un produit
+    // repassé en « simple » garde parfois d'anciennes déclinaisons en mémoire (non effacées),
+    // qui ne doivent plus apparaître sur la fiche publique.
+    const avecDeclinaisons = p.avecDeclinaisons ?? (Array.isArray(p.declinaisons) && p.declinaisons.length > 0);
+    if (avecDeclinaisons && Array.isArray(p.declinaisons) && p.declinaisons.length) {
       p.declinaisons.forEach((d) => {
         const valeurs = (d.valeurs || '').split(',').map((v) => v.trim()).filter(Boolean);
         if (!valeurs.length) return;
