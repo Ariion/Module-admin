@@ -29,6 +29,11 @@
 
   function piloteParBackoffice(el) { el.removeAttribute('data-edit'); }
 
+  // Somme de lignes {prixUnitaire, quantite} : panier, sous-total avant frais/réduction, ou total
+  // d'une commande déjà enregistrée (ses lignes de réduction/livraison/fidélité ont alors un
+  // prixUnitaire négatif ou positif, déjà inclus dans ses lignes).
+  function sommeLignes(lignes) { return (lignes || []).reduce((s, l) => s + l.prixUnitaire * l.quantite, 0); }
+
   // Formulaire de contact : doit fonctionner même sans aucune donnée backoffice existante
   // (premier visiteur), donc câblé avant tout retour anticipé plus bas. Écrit directement dans
   // backoffice:etat — sans backend, c'est le seul endroit où un message peut atterrir : relu par
@@ -164,7 +169,9 @@
         contenu.appendChild(el('p', {}, el('a', { class: 'bouton', href: pageAffichee.ctaLien || '#' }, pageAffichee.ctaTexte)));
       }
       section.style.display = 'block';
-      section.scrollIntoView({ behavior: 'auto', block: 'start' });
+      // Seulement pour un lien direct vers une page précise (?page=slug) : la page d'accueil
+      // (sans paramètre) doit rester en haut, pas sauter par-dessus le hero vers ce contenu.
+      if (slugDemande) section.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
     if (pageAffichee.metaTitre) document.title = pageAffichee.metaTitre;
     if (pageAffichee.metaDescription) {
@@ -405,7 +412,7 @@
           el('div', { class: 'ligne-panier__prix' }, (ligne.prixUnitaire * ligne.quantite).toFixed(2) + ' €')));
       });
     }
-    const total = panier.reduce((s, l) => s + l.prixUnitaire * l.quantite, 0);
+    const total = sommeLignes(panier);
     const nombreArticles = panier.reduce((s, l) => s + l.quantite, 0);
     if (messageVide) messageVide.hidden = panier.length > 0;
     if (pied) pied.hidden = panier.length === 0;
@@ -657,7 +664,7 @@
         prixUnitaire: l.prixUnitaire,
         quantite: l.quantite,
       }));
-      const sousTotal = lignes.reduce((s, l) => s + l.prixUnitaire * l.quantite, 0);
+      const sousTotal = sommeLignes(lignes);
       const reduction = calculerReduction(sousTotal);
       if (reduction > 0) {
         lignes.push({ produitId: null, nom: 'Réduction (' + codePromoApplique.code + ')', prixUnitaire: -reduction, quantite: 1 });
@@ -982,7 +989,7 @@
       'livree': 'Livrée',
       'annulee': 'Annulée',
     };
-    function montantCommande(cmd) { return cmd.lignes.reduce((s, l) => s + l.prixUnitaire * l.quantite, 0); }
+    function montantCommande(cmd) { return sommeLignes(cmd.lignes); }
 
     function afficherCompte(email) {
       resultatCompte.innerHTML = '';
