@@ -195,8 +195,16 @@
 
   function flusherSauvegarde() {
     clearTimeout(sauvegardeEnAttente);
-    try { localStorage.setItem(PERSISTANCE_CLE, JSON.stringify(state)); } catch (e) { /* stockage indisponible : tant pis */ }
     const indicateur = document.getElementById('etat-sauvegarde');
+    try {
+      localStorage.setItem(PERSISTANCE_CLE, JSON.stringify(state));
+    } catch (e) {
+      // Le stockage du navigateur est plein (souvent après plusieurs médias/PDF) ou indisponible :
+      // ne JAMAIS afficher "Enregistré" dans ce cas, le dernier changement n'a pas été sauvegardé.
+      if (indicateur) { indicateur.textContent = '⚠ Non enregistré (stockage plein ?)'; indicateur.className = 'etat-sauvegarde erreur'; }
+      toast('✗ Échec de l’enregistrement : stockage plein. Exportez vos données (Réglages) et supprimez des médias.');
+      return;
+    }
     if (indicateur) { indicateur.textContent = 'Enregistré'; indicateur.className = 'etat-sauvegarde ok'; }
   }
 
@@ -577,7 +585,16 @@
     const nbMessagesNonLus = state.messages.filter((m) => !m.lu).length;
     const nbAvisEnAttente = state.produits.reduce((s, p) => s + (p.avis || []).filter((a) => !a.approuve).length, 0);
     const nbPaniersAbandonnes = (state.paniersAbandonnes || []).length;
-    if (nbMessagesNonLus || nbAvisEnAttente || nbPaniersAbandonnes) {
+    // Tout vit uniquement dans ce navigateur (pas de serveur) : un vidage du cache ou un
+    // changement d'appareil perd tout sans sauvegarde JSON récente. Rappel au-delà de 14 jours
+    // (ou si aucune sauvegarde n'a jamais été faite).
+    let sauvegardeAncienneJours = null;
+    try {
+      const derniere = localStorage.getItem('backoffice:derniere-sauvegarde');
+      sauvegardeAncienneJours = derniere ? Math.floor((Date.now() - Number(derniere)) / 86400000) : Infinity;
+    } catch (e) { /* stockage indisponible : pas de rappel possible */ }
+    const sauvegardeDueRappel = sauvegardeAncienneJours !== null && sauvegardeAncienneJours >= 14;
+    if (nbMessagesNonLus || nbAvisEnAttente || nbPaniersAbandonnes || sauvegardeDueRappel) {
       const aTraiter = el('div', { class: 'carte' }, el('h2', {}, '📋 À traiter'));
       const liste = el('ul', { class: 'liste-recents' });
       if (nbMessagesNonLus) liste.appendChild(el('li', {},
@@ -589,6 +606,10 @@
       if (nbPaniersAbandonnes) liste.appendChild(el('li', {},
         el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('paniers-abandonnes'); } }, nbPaniersAbandonnes + ' panier' + (nbPaniersAbandonnes > 1 ? 's' : '') + ' abandonné' + (nbPaniersAbandonnes > 1 ? 's' : '')),
         el('span', { class: 'type' }, 'Marketing')));
+      if (sauvegardeDueRappel) liste.appendChild(el('li', {},
+        el('a', { href: '#', onclick: (e) => { e.preventDefault(); allerA('reglages'); } },
+          sauvegardeAncienneJours === Infinity ? 'Aucune sauvegarde JSON n’a encore été faite' : 'Dernière sauvegarde JSON il y a ' + sauvegardeAncienneJours + ' jours'),
+        el('span', { class: 'type' }, 'Données')));
       aTraiter.appendChild(liste);
       c.appendChild(aTraiter);
     }
@@ -2311,7 +2332,9 @@
       lien.click();
       lien.remove();
       URL.revokeObjectURL(url);
+      try { localStorage.setItem('backoffice:derniere-sauvegarde', String(Date.now())); } catch (e) { /* tant pis, juste le rappel qui sera imprécis */ }
       toast('✓ Export téléchargé');
+      rafraichirContenu();
     } }, '⬇ Exporter les données (JSON)');
 
     const champFichier = el('input', { type: 'file', accept: 'application/json', style: { display: 'none' } });
@@ -2337,9 +2360,15 @@
     });
     const boutonImporter = el('button', { class: 'bouton-secondaire', onclick: () => champFichier.click() }, '⬆ Importer des données');
 
+    let texteDerniereSauvegarde = 'Aucune sauvegarde JSON n’a encore été faite.';
+    try {
+      const derniere = localStorage.getItem('backoffice:derniere-sauvegarde');
+      if (derniere) texteDerniereSauvegarde = 'Dernière sauvegarde : ' + formaterDate(Number(derniere)) + '.';
+    } catch (e) { /* stockage indisponible */ }
+
     return el('div', { class: 'carte' }, el('h2', {}, 'Sauvegarde des données'),
       el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, boutonExporter, boutonImporter, champFichier),
-      champAide('Toutes les données de ce backoffice sont stockées uniquement dans ce navigateur. Exportez régulièrement une copie de sauvegarde.'));
+      champAide('Toutes les données de ce backoffice sont stockées uniquement dans ce navigateur. Exportez régulièrement une copie de sauvegarde. ' + texteDerniereSauvegarde));
   }
 
   // -------------------------------------------------- amorçage

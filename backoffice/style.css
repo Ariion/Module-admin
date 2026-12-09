@@ -39,6 +39,7 @@ button{ font:inherit }
 .etat-sauvegarde{ font-size:.8rem; color:#c3c4c7; display:flex; align-items:center; gap:5px; }
 .etat-sauvegarde.en-attente{ color:var(--alerte); }
 .etat-sauvegarde.ok::before{ content:"✓"; color:var(--succes); font-weight:700; }
+.etat-sauvegarde.erreur{ color:var(--danger); font-weight:700; }
 .bouton-enregistrer{
   background:var(--accent); color:#fff; border:0; padding:8px 18px; border-radius:4px; font-weight:600; font-size:.86rem; cursor:pointer;
 }

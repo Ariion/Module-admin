@@ -42,7 +42,7 @@
     try { return JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { return {}; }
   }
   function ecrireEtatBackoffice(etat) {
-    try { localStorage.setItem('backoffice:etat', JSON.stringify(etat)); } catch (err) { /* stockage indisponible */ }
+    try { localStorage.setItem('backoffice:etat', JSON.stringify(etat)); return true; } catch (err) { return false; }
   }
 
   // Formulaire de contact : doit fonctionner même sans aucune donnée backoffice existante
@@ -60,12 +60,13 @@
       const etatActuel = lireEtatBackoffice();
       if (!Array.isArray(etatActuel.messages)) etatActuel.messages = [];
       etatActuel.messages.push({ id: 'msg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nom, email, message, lu: false, dateEnvoi: Date.now() });
-      try {
-        localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel));
-        formulaireContact.reset();
-        const confirmation = document.getElementById('contact-confirmation');
-        if (confirmation) confirmation.hidden = false;
-      } catch (err) { /* stockage indisponible : on laisse le formulaire tel quel */ }
+      const confirmation = document.getElementById('contact-confirmation');
+      if (!ecrireEtatBackoffice(etatActuel)) {
+        if (confirmation) { confirmation.hidden = false; confirmation.className = 'formulaire-contact__confirmation erreur'; confirmation.textContent = '✗ Échec de l’envoi (stockage plein). Réessayez, ou contactez-nous par téléphone.'; }
+        return;
+      }
+      formulaireContact.reset();
+      if (confirmation) { confirmation.hidden = false; confirmation.className = 'formulaire-contact__confirmation'; confirmation.textContent = '✓ Message envoyé, merci ! Nous revenons vers vous rapidement.'; }
     });
   }
 
@@ -82,12 +83,13 @@
       if (!Array.isArray(etatActuel.abonnesNewsletter)) etatActuel.abonnesNewsletter = [];
       const dejaInscrit = etatActuel.abonnesNewsletter.some((a) => (a.email || '').toLowerCase() === email.toLowerCase());
       if (!dejaInscrit) etatActuel.abonnesNewsletter.push({ id: 'abo' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), email, date: Date.now() });
-      try {
-        localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel));
-        formulaireNewsletter.reset();
-        const confirmation = document.getElementById('newsletter-confirmation');
-        if (confirmation) confirmation.hidden = false;
-      } catch (err) { /* stockage indisponible : on laisse le formulaire tel quel */ }
+      const confirmation = document.getElementById('newsletter-confirmation');
+      if (!ecrireEtatBackoffice(etatActuel)) {
+        if (confirmation) { confirmation.hidden = false; confirmation.className = 'formulaire-newsletter__confirmation erreur'; confirmation.textContent = '✗ Échec de l’inscription, réessayez.'; }
+        return;
+      }
+      formulaireNewsletter.reset();
+      if (confirmation) { confirmation.hidden = false; confirmation.className = 'formulaire-newsletter__confirmation'; confirmation.textContent = '✓ Merci, vous êtes abonné(e) !'; }
     });
   }
 
@@ -401,14 +403,17 @@
       const etatActuel = lireEtatBackoffice();
       if (!Array.isArray(etatActuel.produits)) etatActuel.produits = [];
       const produitCible = etatActuel.produits.find((p) => p.id === idProduitDemande);
+      const confirmation = document.getElementById('avis-confirmation');
       if (produitCible) {
         if (!Array.isArray(produitCible.avis)) produitCible.avis = [];
         produitCible.avis.push({ id: idVisiteur('avis'), nom, note, texte, date: Date.now(), approuve: false });
-        ecrireEtatBackoffice(etatActuel);
+        if (!ecrireEtatBackoffice(etatActuel)) {
+          if (confirmation) { confirmation.hidden = false; confirmation.className = 'formulaire-contact__confirmation erreur'; confirmation.textContent = '✗ Échec de l’envoi (stockage plein). Réessayez plus tard.'; }
+          return;
+        }
       }
       formulaireAvis.reset();
-      const confirmation = document.getElementById('avis-confirmation');
-      if (confirmation) confirmation.hidden = false;
+      if (confirmation) { confirmation.hidden = false; confirmation.className = 'formulaire-contact__confirmation'; confirmation.textContent = '✓ Merci ! Votre avis sera visible après validation.'; }
     });
   }
 
@@ -765,7 +770,18 @@
         codePromoUtilise: codePromoApplique ? codePromoApplique.code : null,
       });
 
-      ecrireEtatBackoffice(etatActuel);
+      const confirmation = document.getElementById('checkout-confirmation');
+      if (!ecrireEtatBackoffice(etatActuel)) {
+        // Le stockage du navigateur est plein ou indisponible : la commande n'a PAS été
+        // enregistrée. Ne surtout pas vider le panier ni afficher un succès dans ce cas, pour que
+        // le client ne croie pas sa commande passée alors qu'elle s'est perdue silencieusement.
+        if (confirmation) {
+          confirmation.hidden = false;
+          confirmation.className = 'formulaire-contact__confirmation erreur';
+          confirmation.textContent = '✗ Impossible d’enregistrer votre commande (stockage de ce navigateur plein). Réessayez, ou contactez-nous directement.';
+        }
+        return;
+      }
 
       // Reflète la baisse de stock tout de suite dans cette page, sans attendre un rechargement.
       lignes.forEach((l) => {
@@ -781,7 +797,6 @@
       const banniereFideliteApres = document.getElementById('checkout-fidelite');
       if (banniereFideliteApres) banniereFideliteApres.hidden = true;
 
-      const confirmation = document.getElementById('checkout-confirmation');
       const boutonValider = f.querySelector('button[type="submit"]');
       f.reset();
       if (boutonValider) boutonValider.disabled = true;
