@@ -34,6 +34,17 @@
   // prixUnitaire négatif ou positif, déjà inclus dans ses lignes).
   function sommeLignes(lignes) { return (lignes || []).reduce((s, l) => s + l.prixUnitaire * l.quantite, 0); }
 
+  // Lecture/écriture de backoffice:etat à chaud, fraîches à chaque appel (pas la variable `state`
+  // chargée une fois au début de ce fichier) : nécessaire partout où ce script écrit lui-même dans
+  // backoffice:etat (newsletter, avis, panier abandonné, commande, fidélité...), pour ne jamais
+  // écraser une donnée ajoutée entre-temps par un autre onglet ou un rechargement du backoffice.
+  function lireEtatBackoffice() {
+    try { return JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { return {}; }
+  }
+  function ecrireEtatBackoffice(etat) {
+    try { localStorage.setItem('backoffice:etat', JSON.stringify(etat)); } catch (err) { /* stockage indisponible */ }
+  }
+
   // Formulaire de contact : doit fonctionner même sans aucune donnée backoffice existante
   // (premier visiteur), donc câblé avant tout retour anticipé plus bas. Écrit directement dans
   // backoffice:etat — sans backend, c'est le seul endroit où un message peut atterrir : relu par
@@ -46,8 +57,7 @@
       const email = formulaireContact.email.value.trim();
       const message = formulaireContact.message.value.trim();
       if (!nom || !email || !message) return;
-      let etatActuel;
-      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      const etatActuel = lireEtatBackoffice();
       if (!Array.isArray(etatActuel.messages)) etatActuel.messages = [];
       etatActuel.messages.push({ id: 'msg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), nom, email, message, lu: false, dateEnvoi: Date.now() });
       try {
@@ -68,8 +78,7 @@
       e.preventDefault();
       const email = formulaireNewsletter.email.value.trim();
       if (!email) return;
-      let etatActuel;
-      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      const etatActuel = lireEtatBackoffice();
       if (!Array.isArray(etatActuel.abonnesNewsletter)) etatActuel.abonnesNewsletter = [];
       const dejaInscrit = etatActuel.abonnesNewsletter.some((a) => (a.email || '').toLowerCase() === email.toLowerCase());
       if (!dejaInscrit) etatActuel.abonnesNewsletter.push({ id: 'abo' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), email, date: Date.now() });
@@ -331,7 +340,7 @@
         listeAvis.appendChild(el('p', { class: 'avis-vide' }, 'Aucun avis pour le moment : soyez le premier à donner votre avis !'));
       } else {
         avisApprouves.slice().sort((a, b) => (b.date || 0) - (a.date || 0)).forEach((a) => {
-          const note = Math.max(1, Math.min(5, Number(a.note) || 5));
+          const note = Math.max(1, Math.min(5, Number.isFinite(Number(a.note)) ? Number(a.note) : 5));
           listeAvis.appendChild(el('div', { class: 'avis-carte' },
             el('div', { class: 'avis-carte__entete' },
               el('span', { class: 'avis-carte__nom' }, a.nom || 'Anonyme'),
@@ -374,14 +383,13 @@
       const note = Number(formulaireAvis.note.value) || 5;
       const texte = formulaireAvis.texte.value.trim();
       if (!nom || !texte) return;
-      let etatActuel;
-      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      const etatActuel = lireEtatBackoffice();
       if (!Array.isArray(etatActuel.produits)) etatActuel.produits = [];
       const produitCible = etatActuel.produits.find((p) => p.id === idProduitDemande);
       if (produitCible) {
         if (!Array.isArray(produitCible.avis)) produitCible.avis = [];
         produitCible.avis.push({ id: idVisiteur('avis'), nom, note, texte, date: Date.now(), approuve: false });
-        try { localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel)); } catch (err) { /* stockage indisponible */ }
+        ecrireEtatBackoffice(etatActuel);
       }
       formulaireAvis.reset();
       const confirmation = document.getElementById('avis-confirmation');
@@ -611,14 +619,13 @@
 
       const panierActuel = chargerPanier();
       if (panierActuel.length) {
-        let etatActuel;
-        try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+        const etatActuel = lireEtatBackoffice();
         if (!Array.isArray(etatActuel.paniersAbandonnes)) etatActuel.paniersAbandonnes = [];
         const lignesPanier = panierActuel.map((l) => ({ nom: l.nom + (l.variante ? ' (' + l.variante + ')' : ''), prixUnitaire: l.prixUnitaire, quantite: l.quantite }));
         const existant = etatActuel.paniersAbandonnes.find((p) => (p.email || '').toLowerCase() === email.toLowerCase());
         if (existant) { existant.lignes = lignesPanier; existant.date = Date.now(); }
         else etatActuel.paniersAbandonnes.push({ id: idVisiteur('panier'), email, lignes: lignesPanier, date: Date.now() });
-        try { localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel)); } catch (err) { /* stockage indisponible */ }
+        ecrireEtatBackoffice(etatActuel);
       }
     });
   }
@@ -639,8 +646,7 @@
       const notes = f.notes.value.trim();
       if (!prenom || !nom || !email) return;
 
-      let etatActuel;
-      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      const etatActuel = lireEtatBackoffice();
       if (!Array.isArray(etatActuel.clients)) etatActuel.clients = [];
       if (!Array.isArray(etatActuel.commandes)) etatActuel.commandes = [];
       if (!Array.isArray(etatActuel.produits)) etatActuel.produits = [];
@@ -656,6 +662,16 @@
       } else {
         client.telephone = telephone || client.telephone;
         if (rue) client.adresse = { rue, ville, codePostal, pays: 'France' };
+      }
+
+      // Re-vérifie le code promo appliqué (actif, non expiré) au moment de VALIDER la commande,
+      // pas seulement au moment du clic sur "Appliquer" : le propriétaire du site a pu le
+      // désactiver entre-temps, ou minuit a pu passer sa date d'expiration.
+      if (codePromoApplique) {
+        const aujourdHui = new Date().toISOString().slice(0, 10);
+        const encoreValide = Array.isArray(etatActuel.codesPromo) && etatActuel.codesPromo.some((p) =>
+          p.code.toUpperCase() === codePromoApplique.code.toUpperCase() && p.actif && (!p.dateExpiration || p.dateExpiration >= aujourdHui));
+        if (!encoreValide) codePromoApplique = null;
       }
 
       const lignes = panier.map((l) => ({
@@ -700,7 +716,7 @@
         codePromoUtilise: codePromoApplique ? codePromoApplique.code : null,
       });
 
-      try { localStorage.setItem('backoffice:etat', JSON.stringify(etatActuel)); } catch (err) { /* stockage indisponible */ }
+      ecrireEtatBackoffice(etatActuel);
 
       // Reflète la baisse de stock tout de suite dans cette page, sans attendre un rechargement.
       lignes.forEach((l) => {
@@ -812,7 +828,7 @@
     if (temoignages.length) {
       grilleTemoignages.innerHTML = '';
       temoignages.forEach((t) => {
-        const note = Math.max(1, Math.min(5, Number(t.note) || 5));
+        const note = Math.max(1, Math.min(5, Number.isFinite(Number(t.note)) ? Number(t.note) : 5));
         grilleTemoignages.appendChild(el('div', { class: 'temoignage-carte' },
           el('div', { class: 'temoignage-carte__etoiles' }, '★'.repeat(note) + '☆'.repeat(5 - note)),
           el('p', { class: 'temoignage-carte__texte' }, '« ' + t.texte + ' »'),
@@ -998,8 +1014,7 @@
       // Relit localStorage à chaque recherche (plutôt que l'état chargé à l'ouverture de la page) :
       // une commande qui vient d'être passée est écrite directement dans backoffice:etat sans mettre
       // à jour l'objet state en mémoire (voir le gestionnaire submit du checkout plus haut).
-      let etatActuel;
-      try { etatActuel = JSON.parse(localStorage.getItem('backoffice:etat')) || {}; } catch (err) { etatActuel = {}; }
+      const etatActuel = lireEtatBackoffice();
       const client = (etatActuel.clients || []).find((c) => (c.email || '').toLowerCase() === email.toLowerCase());
       if (!client) {
         resultatCompte.appendChild(el('p', { class: 'compte-vide' }, 'Aucun compte trouvé pour cet email. Vérifiez l’orthographe, ou passez votre première commande !'));

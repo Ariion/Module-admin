@@ -1476,7 +1476,7 @@
     const approuves = produit.avis.filter((a) => a.approuve);
 
     function ligneAvis(avis, actions) {
-      const note = Math.max(1, Math.min(5, Number(avis.note) || 5));
+      const note = Math.max(1, Math.min(5, Number.isFinite(Number(avis.note)) ? Number(avis.note) : 5));
       return el('div', { class: 'widget-lateral', style: { marginBottom: '10px' } },
         el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' } },
           el('strong', {}, avis.nom || 'Anonyme'),
