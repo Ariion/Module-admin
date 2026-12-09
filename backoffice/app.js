@@ -756,7 +756,12 @@
   let filtreCategoriePage = '';
 
   function creerPage() {
-    const page = { id: uid(), titre: 'Nouvelle page', slug: '/nouvelle-page', type: 'standard', statut: 'brouillon', contenu: '', metaTitre: '', metaDescription: '', ctaTexte: '', ctaLien: '', categorieId: state.categoriesPages[0] ? state.categoriesPages[0].id : null, supprime: false, dateSuppression: null, dateModif: Date.now(), traductions: {} };
+    // Le slug doit rester unique (il sert d'adresse publique, ?page=<slug>) : deux pages créées
+    // sans être renommées entre-temps ne doivent pas se retrouver sur la même adresse.
+    let slug = '/nouvelle-page';
+    let compteur = 2;
+    while (state.pages.some((p) => p.slug === slug)) { slug = '/nouvelle-page-' + compteur; compteur += 1; }
+    const page = { id: uid(), titre: 'Nouvelle page', slug, type: 'standard', statut: 'brouillon', contenu: '', metaTitre: '', metaDescription: '', ctaTexte: '', ctaLien: '', categorieId: state.categoriesPages[0] ? state.categoriesPages[0].id : null, supprime: false, dateSuppression: null, dateModif: Date.now(), traductions: {} };
     state.pages.push(page);
     marquerModifie();
     allerA('pages-edition', { id: page.id });
@@ -1679,8 +1684,23 @@
     c.appendChild(tableCarte);
   }
 
+  // Basé sur le plus grand numéro déjà attribué cette année (pas sur le nombre de commandes) :
+  // après une suppression, le compte baisse mais le prochain numéro ne doit jamais réutiliser
+  // celui d'une commande existante.
+  function prochainNumeroCommande(commandes) {
+    const prefixe = 'CMD-' + new Date().getFullYear() + '-';
+    const max = commandes.reduce((m, c) => {
+      if (typeof c.numero === 'string' && c.numero.startsWith(prefixe)) {
+        const n = parseInt(c.numero.slice(prefixe.length), 10);
+        if (Number.isFinite(n) && n > m) return n;
+      }
+      return m;
+    }, 0);
+    return prefixe + String(max + 1).padStart(4, '0');
+  }
+
   function creerCommande() {
-    const numero = 'CMD-' + new Date().getFullYear() + '-' + String(state.commandes.length + 1).padStart(4, '0');
+    const numero = prochainNumeroCommande(state.commandes);
     const commande = { id: uid(), numero, clientId: state.clients[0] ? state.clients[0].id : null, date: new Date().toISOString().slice(0, 10), lignes: [], statut: 'attente-paiement', notesInternes: '' };
     state.commandes.push(commande);
     marquerModifie();

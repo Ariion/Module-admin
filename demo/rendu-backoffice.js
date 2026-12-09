@@ -744,7 +744,17 @@
         if (produit && Number.isFinite(produit.stock)) produit.stock = Math.max(0, produit.stock - l.quantite);
       });
 
-      const numero = 'CMD-' + new Date().getFullYear() + '-' + String(etatActuel.commandes.length + 1).padStart(4, '0');
+      // Basé sur le plus grand numéro déjà attribué cette année (pas sur le nombre de commandes) :
+      // après une suppression côté back-office, le prochain numéro ne doit jamais en réutiliser un.
+      const prefixeNumero = 'CMD-' + new Date().getFullYear() + '-';
+      const maxNumero = etatActuel.commandes.reduce((m, c) => {
+        if (typeof c.numero === 'string' && c.numero.startsWith(prefixeNumero)) {
+          const n = parseInt(c.numero.slice(prefixeNumero.length), 10);
+          if (Number.isFinite(n) && n > m) return n;
+        }
+        return m;
+      }, 0);
+      const numero = prefixeNumero + String(maxNumero + 1).padStart(4, '0');
       etatActuel.commandes.push({
         id: idVisiteur('cmd'), numero, clientId: client.id, date: new Date().toISOString().slice(0, 10),
         lignes, statut: 'attente-paiement', notesInternes: notes ? 'Notes du client : ' + notes : '', origine: 'boutique-en-ligne',
